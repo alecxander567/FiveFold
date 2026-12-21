@@ -1,0 +1,18 @@
+# Documentation is kept local-only and is not part of the repository.
+*.md
+docs/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local tooling and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+media/
