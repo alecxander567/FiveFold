@@ -1,0 +1,7 @@
+# Runtime dependencies (pinned)
+Django==5.2.20
+djangorestframework==3.18.3
+django-environ==0.14.0
+drf-spectacular==0.30.0
+PyMySQL==1.2.4
+cryptography==51.0.1
