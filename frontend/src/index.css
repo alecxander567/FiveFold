@@ -1,0 +1,57 @@
+/* src/index.css */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", sans-serif;
+  --color-cream: #f5efe7;
+  --color-dark: #211e1b;
+  --color-gold: #a17d56;
+  --color-light: #faf6f0;
+  --color-sand: #d5b997;
+  --color-border: #e1d8cc;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-cream text-dark font-sans antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+section {
+  scroll-margin-top: 80px;
+}
+
+@layer components {
+  .container-custom {
+    @apply mx-auto w-full max-w-[1440px] px-6 md:px-12 lg:px-20 xl:px-24;
+  }
+
+  .section-label {
+    @apply mb-3 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.25em];
+  }
+
+  .section-label::before {
+    content: "";
+    @apply h-px w-6 bg-current;
+  }
+
+  .section-title {
+    @apply text-4xl font-bold leading-[1.05] tracking-[-0.05em] md:text-5xl;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-dark px-6 py-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-gold;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-dark px-6 py-4 text-sm font-semibold transition-all duration-300 hover:bg-dark hover:text-white;
+  }
+}
