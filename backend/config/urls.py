@@ -1,7 +1,7 @@
 """Root URL configuration."""
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
@@ -12,6 +12,7 @@ from common.health import health_check, readiness_check
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/v1/", include("apps.accounts.api.urls")),
     path("health/", health_check, name="health"),
     path("health/ready/", readiness_check, name="health-ready"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

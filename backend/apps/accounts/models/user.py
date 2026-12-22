@@ -1,7 +1,7 @@
-"""Account and member models.
+"""Custom email-based user model.
 
-The custom user model is defined here from the first migration onward. Member
-profiles, invitations, and join requests are added in Phase 1.
+``role`` is the application-level authorization model. Django's ``is_staff``
+and ``is_superuser`` flags remain separate and only govern Django admin.
 """
 
 import uuid
@@ -45,11 +45,7 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    """Team account identified by email.
-
-    ``role`` is the application-level authorization model. Django's ``is_staff``
-    and ``is_superuser`` flags remain separate and only govern Django admin.
-    """
+    """Team account identified by email."""
 
     class Role(models.TextChoices):
         ADMIN = "admin", "Administrator"

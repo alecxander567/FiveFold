@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 
-from .models import User
+from .models import Invitation, MemberProfile, MemberRequest, User
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -53,3 +53,44 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(MemberProfile)
+class MemberProfileAdmin(admin.ModelAdmin):
+    list_display = (
+        "display_name",
+        "user",
+        "approval_status",
+        "availability_status",
+        "joined_on",
+    )
+    list_filter = ("approval_status", "availability_status")
+    search_fields = ("display_name", "user__email")
+    readonly_fields = ("id", "created_at", "updated_at")
+
+
+@admin.register(Invitation)
+class InvitationAdmin(admin.ModelAdmin):
+    list_display = ("email", "status", "invited_by", "expires_at", "created_at")
+    list_filter = ("status",)
+    search_fields = ("email",)
+    readonly_fields = (
+        "id",
+        "token_hash",
+        "invited_by",
+        "expires_at",
+        "accepted_by",
+        "accepted_at",
+        "revoked_at",
+        "status",
+        "created_at",
+        "updated_at",
+    )
+
+
+@admin.register(MemberRequest)
+class MemberRequestAdmin(admin.ModelAdmin):
+    list_display = ("user", "status", "reviewed_by", "reviewed_at", "created_at")
+    list_filter = ("status",)
+    search_fields = ("user__email",)
+    readonly_fields = ("id", "created_at", "updated_at")
