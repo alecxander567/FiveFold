@@ -3,28 +3,17 @@
 import { useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 
-const navLinks = [
-  { name: 'Home', href: '#home' },
-  { name: 'About', href: '#about' },
-  { name: 'Services', href: '#services' },
-  { name: 'Projects', href: '#projects' },
-  { name: 'Team', href: '#team' },
-  { name: 'Events', href: '#events' },
-]
+import Logo from './Logo'
+import { navLinks } from '../../navigation'
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
-  const [activeLink, setActiveLink] = useState('Home')
+  const [activeLink, setActiveLink] = useState(navLinks.find(link => link.href === window.location.pathname + window.location.hash)?.name ?? 'Home')
 
   return (
     <header className="relative z-50">
       <div className="container-custom flex h-20 items-center justify-between">
-        <a
-          href="#home"
-          className="text-4xl font-extrabold tracking-[-0.07em]"
-        >
-          fivefold.
-        </a>
+        <Logo />
 
         <nav className="hidden items-center gap-10 lg:flex">
           {navLinks.map((link) => (

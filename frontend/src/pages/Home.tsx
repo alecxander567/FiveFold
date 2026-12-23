@@ -1,5 +1,6 @@
 // src/pages/Home.tsx
 
+import AboutPreview from '../features/home/AboutPreview'
 import Hero from '../features/home/Hero'
 import ServicesPreview from '../features/home/ServicesPreview'
 import FeaturedProjects from '../features/home/FeaturedProjects'
@@ -11,6 +12,7 @@ function Home() {
   return (
     <main>
       <Hero />
+      <AboutPreview />
       <ServicesPreview />
       <FeaturedProjects />
       <TeamPreview />

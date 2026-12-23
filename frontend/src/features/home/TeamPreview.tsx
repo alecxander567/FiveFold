@@ -35,7 +35,7 @@ function TeamPreview() {
     <section id="team" className="bg-cream py-16">
       <div className="container-custom">
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_2.3fr]">
-          <div id="about">
+          <div>
             <p className="section-label">Meet FiveFold</p>
 
             <h2 className="section-title">

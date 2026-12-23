@@ -2,14 +2,8 @@
 
 import { Mail, MapPin } from 'lucide-react'
 
-const quickLinks = [
-  { name: 'Home', href: '#home' },
-  { name: 'About', href: '#about' },
-  { name: 'Services', href: '#services' },
-  { name: 'Projects', href: '#projects' },
-  { name: 'Team', href: '#team' },
-  { name: 'Events', href: '#events' },
-]
+import Logo from './Logo'
+import { navLinks } from '../../navigation'
 
 // Replace these URLs with FiveFold's official social media profiles.
 const socialLinks = [
@@ -26,12 +20,7 @@ function Footer() {
       <div className="container-custom">
         <div className="grid grid-cols-1 gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <a
-              href="#home"
-              className="text-4xl font-extrabold tracking-[-0.07em]"
-            >
-              fivefold.
-            </a>
+            <Logo />
 
             <p className="mt-2 text-sm">
               Your vision. Our innovation.
@@ -42,7 +31,7 @@ function Footer() {
             <h3 className="mb-4 font-bold">Quick Links</h3>
 
             <div className="grid grid-flow-col grid-rows-3 gap-2">
-              {quickLinks.map((link) => (
+              {navLinks.map((link) => (
                 <a
                   key={link.name}
                   href={link.href}
