@@ -1,6 +1,8 @@
 // src/features/home/Hero.tsx
 
 import { ArrowUpRight } from 'lucide-react'
+import cafeHero from '../../assets/cafe-hero.png'
+import './Hero.css'
 
 const stats = [
   { value: '5', label: 'Team Members' },
@@ -12,26 +14,27 @@ function Hero() {
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[radial-gradient(ellipse_at_85%_45%,#e1d3c3_0%,#f5efe7_65%)]"
+      className="hero relative isolate overflow-hidden"
     >
-      <div className="container-custom relative z-10 py-16 md:py-20 lg:py-24">
+      <img src={cafeHero} alt="" fetchPriority="high" className="hero-photo" />
+      <div className="container-custom relative pt-28 pb-4 lg:py-24">
         <div className="max-w-3xl">
           <p className="section-label">
             Software Development Team · Davao, PH
           </p>
 
-          <h1 className="mt-6 text-[clamp(3rem,6.5vw,6rem)] font-extrabold leading-[0.98] tracking-[-0.065em]">
+          <h1 className="mt-6 text-[min(11vw,5rem)] font-extrabold leading-[0.98] tracking-[-0.065em] lg:text-[min(6.25vw,6rem)]">
             Your vision.
             <br />
             <span className="text-gold">Our innovation.</span>
           </h1>
 
-          <p className="mt-7 max-w-[470px] text-base leading-relaxed md:text-xl">
+          <p className="mt-7 max-w-[min(37vw,470px)] text-base leading-relaxed max-lg:max-w-md md:text-xl">
             We design, develop, and deliver digital solutions that turn ideas
             into real, meaningful impact.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-4">
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:px-3">
             <a href="#contact" className="btn-primary">
               Let's Talk
               <ArrowUpRight size={18} />
@@ -46,7 +49,7 @@ function Hero() {
             {stats.map((stat) => (
               <div
                 key={stat.label}
-                className="px-4 first:pl-0 last:pr-0 md:px-10"
+                className="px-3 first:pl-0 last:pr-0 md:px-6 xl:px-10"
               >
                 <h3 className="text-3xl font-bold tracking-tight md:text-4xl">
                   {stat.value}

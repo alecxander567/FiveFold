@@ -1,0 +1,55 @@
+.hero {
+  background: linear-gradient(105deg, #fcf7f1, #f4eade 44%, #d7c2ac);
+}
+
+/* Keep the caf? scene while masking the navigation and copy in the source artwork. */
+.hero-photo {
+  position: relative;
+  z-index: -1;
+  display: block;
+  width: 190%;
+  max-width: none;
+  margin-left: -90%;
+  mask-image:
+    linear-gradient(to bottom, transparent 10%, black 26%),
+    linear-gradient(to right, transparent 51%, black 56%),
+    linear-gradient(to right, transparent 40%, black 45%),
+    linear-gradient(to bottom, transparent 52%, black 64%);
+  mask-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+
+  mask-repeat: no-repeat;
+  mask-composite: intersect, add, intersect;
+}
+
+@media (width < 64rem) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(115deg, #fcf7f1, #eddfcf);
+  }
+
+  .hero-photo {
+    order: 1;
+    margin-top: -8vw;
+  }
+}
+
+@media (width >= 64rem) {
+  .hero {
+    display: flex;
+    align-items: center;
+    min-height: min(56.25vw, 956px);
+    padding-top: 80px;
+  }
+
+  .hero-photo {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: min(100%, 1700px);
+    min-width: 1210px;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+}
+

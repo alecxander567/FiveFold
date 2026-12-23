@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 
 import Logo from './Logo'
-import { navLinks } from '../../navigation'
+import { isAbout, navLinks } from '../../navigation'
 
 interface NavbarProps {
   onWorkspaceClick: () => void
@@ -20,7 +20,7 @@ function Navbar({ onWorkspaceClick, isAuthenticated }: NavbarProps) {
   const workspaceLabel = isAuthenticated ? 'Workspace' : 'Sign in'
 
   return (
-    <header className="relative z-50">
+    <header className={isAbout ? 'relative z-50' : 'absolute inset-x-0 top-0 z-50'}>
       <div className="container-custom flex h-20 items-center justify-between">
         <Logo />
 
