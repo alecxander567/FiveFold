@@ -17,7 +17,7 @@ function CTA() {
                 Let's work together.
               </h2>
 
-              <p className="mt-3 text-base text-cream/80">
+              <p className="mt-3 text-base text-secondary-inverse">
                 Have a project in mind? Tell us about it, and let's make it
                 happen.
               </p>

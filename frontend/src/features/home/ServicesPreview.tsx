@@ -84,7 +84,7 @@ function ServicesPreview() {
                   {service.title}
                 </h3>
 
-                <p className="text-sm leading-relaxed text-dark/80">
+                <p className="text-sm leading-relaxed text-secondary">
                   {service.description}
                 </p>
               </article>

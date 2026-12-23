@@ -68,7 +68,7 @@ function TeamPreview() {
                   <UserRound
                     size={90}
                     strokeWidth={1}
-                    className="text-dark/30"
+                    className="text-secondary"
                   />
                 </div>
 

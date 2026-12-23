@@ -6,9 +6,18 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 import Logo from './Logo'
 import { navLinks } from '../../navigation'
 
-function Navbar() {
+interface NavbarProps {
+  onWorkspaceClick: () => void
+  isAuthenticated: boolean
+}
+
+function Navbar({ onWorkspaceClick, isAuthenticated }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [activeLink, setActiveLink] = useState(navLinks.find(link => link.href === window.location.pathname + window.location.hash)?.name ?? 'Home')
+  const [activeLink, setActiveLink] = useState(
+    navLinks.find((link) => link.href === window.location.pathname + window.location.hash)?.name ??
+      'Home',
+  )
+  const workspaceLabel = isAuthenticated ? 'Workspace' : 'Sign in'
 
   return (
     <header className="relative z-50">
@@ -32,10 +41,19 @@ function Navbar() {
           ))}
         </nav>
 
-        <a href="#contact" className="btn-primary hidden lg:inline-flex">
-          Let's Talk
-          <ArrowUpRight size={17} />
-        </a>
+        <div className="hidden items-center gap-5 lg:flex">
+          <button
+            type="button"
+            onClick={onWorkspaceClick}
+            className="text-sm font-semibold transition-colors hover:text-gold"
+          >
+            {workspaceLabel}
+          </button>
+          <a href="#contact" className="btn-primary">
+            Let's Talk
+            <ArrowUpRight size={17} />
+          </a>
+        </div>
 
         <button
           type="button"
@@ -64,11 +82,18 @@ function Navbar() {
             </a>
           ))}
 
-          <a
-            href="#contact"
-            className="btn-primary"
-            onClick={() => setIsOpen(false)}
+          <button
+            type="button"
+            onClick={() => {
+              onWorkspaceClick()
+              setIsOpen(false)
+            }}
+            className="text-left font-semibold hover:text-gold"
           >
+            {workspaceLabel}
+          </button>
+
+          <a href="#contact" className="btn-primary" onClick={() => setIsOpen(false)}>
             Let's Talk
             <ArrowUpRight size={17} />
           </a>

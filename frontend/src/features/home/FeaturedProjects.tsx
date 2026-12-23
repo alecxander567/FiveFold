@@ -70,7 +70,7 @@ function FeaturedProjects() {
                   <Icon
                     size={64}
                     strokeWidth={1.3}
-                    className="text-white/85 transition-transform duration-500 group-hover:scale-110"
+                    className="text-secondary-inverse transition-transform duration-500 group-hover:scale-110"
                   />
 
                   <span className="absolute bottom-3 left-3 rounded-lg bg-sand px-3 py-1 text-xs font-bold text-dark">
@@ -84,7 +84,7 @@ function FeaturedProjects() {
                       {project.title}
                     </h3>
 
-                    <p className="mt-2 text-sm leading-relaxed text-cream/75">
+                    <p className="mt-2 text-sm leading-relaxed text-secondary-inverse">
                       {project.description}
                     </p>
                   </div>

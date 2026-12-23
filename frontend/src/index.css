@@ -8,6 +8,8 @@
   --color-cream: #f5efe7;
   --color-dark: #211e1b;
   --color-gold: #a17d56;
+  --color-secondary: #6b6258;
+  --color-secondary-inverse: #cfc6ba;
   --color-light: #faf6f0;
   --color-sand: #d5b997;
   --color-border: #e1d8cc;
@@ -53,5 +55,163 @@ section {
 
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-dark px-6 py-4 text-sm font-semibold transition-all duration-300 hover:bg-dark hover:text-white;
+  }
+
+  .modal-backdrop {
+    animation: modal-fade 180ms ease-out;
+  }
+
+  .modal-panel {
+    animation: modal-pop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .double-spinner {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 52px;
+  }
+
+  .double-spinner::before,
+  .double-spinner::after {
+    content: "";
+    position: absolute;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  .double-spinner::before {
+    inset: 0;
+    border-top-color: #a17d56;
+    border-right-color: #a17d56;
+    animation: spinner-clockwise 900ms linear infinite;
+  }
+
+  .double-spinner::after {
+    inset: 9px;
+    border-bottom-color: #211e1b;
+    border-left-color: #211e1b;
+    animation: spinner-counter-clockwise 700ms linear infinite;
+  }
+
+  .hero-wave {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .hero-wave svg {
+    position: absolute;
+    bottom: -12%;
+    left: 0;
+    width: 200%;
+    height: 80%;
+  }
+
+  .hero-wave .wave-a {
+    opacity: 0.3;
+    animation: wave-drift 18s linear infinite;
+  }
+
+  .hero-wave .wave-b {
+    bottom: -22%;
+    opacity: 0.16;
+    animation: wave-drift-reverse 26s linear infinite;
+  }
+
+  .modal-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 200ms ease;
+  }
+
+  .modal-scroll:hover,
+  .modal-scroll:focus-within,
+  .modal-scroll.is-scrolled {
+    scrollbar-color: #a17d56 transparent;
+  }
+
+  .modal-scroll::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .modal-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .modal-scroll::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  .modal-scroll:hover::-webkit-scrollbar-thumb,
+  .modal-scroll.is-scrolled::-webkit-scrollbar-thumb {
+    background: #a17d56;
+  }
+}
+
+@keyframes wave-drift {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes wave-drift-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes spinner-clockwise {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes spinner-counter-clockwise {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop,
+  .modal-panel {
+    animation: none;
+  }
+
+  .hero-wave svg {
+    animation: none;
   }
 }

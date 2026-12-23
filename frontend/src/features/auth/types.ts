@@ -1,0 +1,28 @@
+// src/features/auth/types.ts
+
+export type Role = 'admin' | 'co_admin' | 'member'
+
+export interface MemberProfile {
+  id: string
+  display_name: string
+  job_title: string
+  approval_status: string
+  availability_status: string
+}
+
+export interface CurrentUser {
+  id: string
+  email: string
+  full_name: string
+  role: Role
+  is_active: boolean
+  profile: MemberProfile | null
+}
+
+export interface RegisterPayload {
+  email: string
+  password: string
+  first_name?: string
+  last_name?: string
+  display_name?: string
+}
