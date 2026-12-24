@@ -35,7 +35,7 @@ function Hero() {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>a]:px-3">
-            <a href="#contact" className="btn-primary">
+            <a href="/contact" className="btn-primary">
               Let's Talk
               <ArrowUpRight size={18} />
             </a>

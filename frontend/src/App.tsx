@@ -13,7 +13,8 @@ import DashboardLayout from './features/dashboard/DashboardLayout'
 import About from './pages/About'
 import Home from './pages/Home'
 
-import { isAbout } from './navigation'
+import Contact from './pages/Contact'
+import { isAbout, isContact } from './navigation'
 
 function App() {
   const [user, setUser] = useState<CurrentUser | null>(null)
@@ -66,7 +67,7 @@ function App() {
     ) : (
       <>
         <Navbar onWorkspaceClick={handleWorkspaceClick} isAuthenticated={Boolean(user)} />
-        {isAbout ? <About /> : <Home />}
+        {isContact ? <Contact /> : isAbout ? <About /> : <Home />}
         <Footer />
         {authOpen && (
           <AuthModal

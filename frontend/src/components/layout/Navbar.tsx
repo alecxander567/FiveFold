@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 
 import Logo from './Logo'
-import { isAbout, navLinks } from '../../navigation'
+import { isAbout, isContact, navLinks } from '../../navigation'
 
 interface NavbarProps {
   onWorkspaceClick: () => void
@@ -15,7 +15,7 @@ function Navbar({ onWorkspaceClick, isAuthenticated }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeLink, setActiveLink] = useState(
     navLinks.find((link) => link.href === window.location.pathname + window.location.hash)?.name ??
-      'Home',
+      (isContact ? '' : 'Home'),
   )
   const workspaceLabel = isAuthenticated ? 'Workspace' : 'Sign in'
 
@@ -49,7 +49,7 @@ function Navbar({ onWorkspaceClick, isAuthenticated }: NavbarProps) {
           >
             {workspaceLabel}
           </button>
-          <a href="#contact" className="btn-primary">
+          <a href="/contact" className="btn-primary">
             Let's Talk
             <ArrowUpRight size={17} />
           </a>
@@ -93,7 +93,7 @@ function Navbar({ onWorkspaceClick, isAuthenticated }: NavbarProps) {
             {workspaceLabel}
           </button>
 
-          <a href="#contact" className="btn-primary" onClick={() => setIsOpen(false)}>
+          <a href="/contact" className="btn-primary" onClick={() => setIsOpen(false)}>
             Let's Talk
             <ArrowUpRight size={17} />
           </a>

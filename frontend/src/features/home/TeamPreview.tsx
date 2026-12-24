@@ -3,11 +3,11 @@
 import { ArrowUpRight, UserRound } from 'lucide-react'
 
 const members = [
-  { name: 'Earl Lawrence Obguia', image: '/images/team/earl.png' },
-  { name: 'Aaron Jalapon Arquillano', image: '/images/team/aaron.png' },
-  { name: 'Alec Xander Espaldon', image: '/images/team/alec.png', zoom: true },
-  { name: 'Edrian Rosales', image: '/images/team/edrian.png' },
-  { name: 'Ivan Kert Mercadal', image: null },
+  { role: 'Our Project Leader', image: '/images/team/earl.png' },
+  { role: 'Our IOS Developer', image: '/images/team/aaron.png' },
+  { role: 'Our Backend Developer', image: '/images/team/alec.jpg', zoom: true },
+  { role: 'Our QA', image: '/images/team/edrian.png' },
+  { role: 'Our Intern', image: '/images/team/ivan.jpg' },
 ]
 
 function TeamPreview() {
@@ -35,7 +35,7 @@ function TeamPreview() {
             className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
           >
             {members.map((member) => (
-              <article key={member.name} className="group min-w-0">
+              <article key={member.image} className="group min-w-0">
                 <div className="flex aspect-[3/4.3] items-center justify-center overflow-hidden rounded-2xl bg-[#d4c8ba]">
                   {member.image ? (
                     <img
@@ -44,7 +44,7 @@ function TeamPreview() {
                       loading="lazy"
                       className={`h-full w-full object-cover transition-transform duration-500 ${
                         member.zoom
-                          ? 'origin-[50%_18%] scale-[2.2] group-hover:scale-[2.3]'
+                          ? 'origin-[50%_18%] scale-[1.5] group-hover:scale-[1.575]'
                           : 'group-hover:scale-105'
                       }`}
                     />
@@ -53,7 +53,7 @@ function TeamPreview() {
                   )}
                 </div>
                 <h3 className="mt-3 text-center text-sm font-bold text-balance">
-                  {member.name}
+                  {member.role}
                 </h3>
               </article>
             ))}

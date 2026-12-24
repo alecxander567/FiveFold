@@ -3,16 +3,7 @@
 import { Mail, MapPin } from 'lucide-react'
 
 import Logo from './Logo'
-import { navLinks } from '../../navigation'
-
-// Replace these URLs with FiveFold's official social media profiles.
-const socialLinks = [
-  { name: 'GitHub', href: 'https://github.com', label: 'GH' },
-  { name: 'Facebook', href: 'https://facebook.com', label: 'f' },
-  { name: 'Instagram', href: 'https://instagram.com', label: 'IG' },
-  { name: 'LinkedIn', href: 'https://linkedin.com', label: 'in' },
-  { name: 'YouTube', href: 'https://youtube.com', label: '▶' },
-]
+import { navLinks, socialLinks } from '../../navigation'
 
 function Footer() {
   return (
