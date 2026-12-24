@@ -1,5 +1,5 @@
 // src/features/auth/AuthModal.tsx
-// Authentication integration: sign in or create an account in a modal.
+// Authentication integration: sign in, create an account, or reset a password in a modal.
 
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -52,7 +52,8 @@ interface AuthModalProps {
   onAuthenticated: (user: CurrentUser) => void
 }
 
-type Mode = 'login' | 'register'
+type Mode = 'login' | 'register' | 'forgot'
+type ResetStep = 'request' | 'verify'
 
 function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const { runWithLoading } = useLoading()
@@ -62,6 +63,8 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [resetStep, setResetStep] = useState<ResetStep>('request')
+  const [resetCode, setResetCode] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -112,40 +115,111 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
     }
   }
 
+  async function handleRequestCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const response = await runWithLoading(
+        () => authApi.requestPasswordReset(email),
+        'Sending reset code…',
+      )
+      setNotice(response.message)
+      setResetCode('')
+      setPassword('')
+      setConfirmPassword('')
+      setResetStep('verify')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the reset code.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await runWithLoading(
+        () =>
+          authApi.confirmPasswordReset({
+            email,
+            code: resetCode,
+            password,
+            confirm_password: confirmPassword,
+          }),
+        'Resetting your password…',
+      )
+      setMode('login')
+      setResetStep('request')
+      setResetCode('')
+      setPassword('')
+      setConfirmPassword('')
+      setNotice('Your password has been reset. Sign in with your new password.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset the password.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function switchMode(nextMode: Mode) {
     setMode(nextMode)
     setError('')
     setNotice('')
+    setResetStep('request')
+    setResetCode('')
+    setPassword('')
+    setConfirmPassword('')
   }
 
+  const title =
+    mode === 'login'
+      ? 'Welcome back'
+      : mode === 'register'
+        ? 'Create an account'
+        : 'Forgot password'
+
   return (
-    <Modal
-      title={mode === 'login' ? 'Welcome back' : 'Create an account'}
-      eyebrow="Team workspace"
-      onClose={onClose}
-      size="sm"
-    >
-      <div className="grid grid-cols-2 rounded-xl bg-cream p-1 text-sm font-semibold">
+    <Modal title={title} eyebrow="Team workspace" onClose={onClose} size="sm">
+      {mode === 'forgot' ? (
         <button
           type="button"
           onClick={() => switchMode('login')}
-          className={`rounded-lg px-3 py-2 transition-colors ${mode === 'login' ? 'bg-white shadow-sm' : 'text-secondary'}`}
+          className="text-xs font-semibold text-secondary underline underline-offset-4 hover:text-dark"
         >
-          Sign in
+          Back to sign in
         </button>
-        <button
-          type="button"
-          onClick={() => switchMode('register')}
-          className={`rounded-lg px-3 py-2 transition-colors ${mode === 'register' ? 'bg-white shadow-sm' : 'text-secondary'}`}
-        >
-          Register
-        </button>
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 rounded-xl bg-cream p-1 text-sm font-semibold">
+          <button
+            type="button"
+            onClick={() => switchMode('login')}
+            className={`rounded-lg px-3 py-2 transition-colors ${mode === 'login' ? 'bg-white shadow-sm' : 'text-secondary'}`}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('register')}
+            className={`rounded-lg px-3 py-2 transition-colors ${mode === 'register' ? 'bg-white shadow-sm' : 'text-secondary'}`}
+          >
+            Register
+          </button>
+        </div>
+      )}
 
       {notice && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      {mode === 'login' ? (
+      {mode === 'login' && (
         <form onSubmit={handleLogin} className="mt-4 space-y-3">
           <label className="block text-sm font-semibold">
             Email
@@ -169,9 +243,8 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           <div className="flex justify-end">
             <button
               type="button"
-              disabled
-              title="Password reset is coming soon"
-              className="text-xs font-semibold text-dark underline underline-offset-4 disabled:cursor-not-allowed"
+              onClick={() => switchMode('forgot')}
+              className="text-xs font-semibold text-dark underline underline-offset-4 hover:text-gold"
             >
               Forgot password?
             </button>
@@ -180,7 +253,9 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-      ) : (
+      )}
+
+      {mode === 'register' && (
         <form onSubmit={handleRegister} className="mt-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm font-semibold">
@@ -233,6 +308,91 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           <p className="text-center text-xs text-secondary">
             New accounts stay pending until an Administrator approves them.
           </p>
+        </form>
+      )}
+
+      {mode === 'forgot' && resetStep === 'request' && (
+        <form onSubmit={handleRequestCode} className="mt-4 space-y-3">
+          <p className="text-sm text-secondary">
+            Enter your account email. We will send a 6-digit reset code to that email.
+          </p>
+          <label className="block text-sm font-semibold">
+            Email
+            <input
+              type="email"
+              required
+              autoFocus
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-white px-4 py-3 font-normal outline-none focus:border-gold"
+            />
+          </label>
+          <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-60">
+            {busy ? 'Sending code…' : 'Send reset code'}
+          </button>
+        </form>
+      )}
+
+      {mode === 'forgot' && resetStep === 'verify' && (
+        <form onSubmit={handleResetPassword} className="mt-4 space-y-3">
+          <p className="text-sm text-secondary">
+            Enter the 6-digit code sent to your account email and choose a new password.
+          </p>
+          <label className="block text-sm font-semibold">
+            Email
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-white px-4 py-3 font-normal outline-none focus:border-gold"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Reset code
+            <input
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
+              required
+              autoFocus
+              autoComplete="one-time-code"
+              placeholder="6-digit code"
+              value={resetCode}
+              onChange={(event) =>
+                setResetCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+              }
+              className="mt-1 w-full rounded-lg border border-border bg-white px-4 py-3 font-normal tracking-[0.3em] outline-none focus:border-gold"
+            />
+          </label>
+          <PasswordField
+            label="New password"
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+            placeholder="Create a new password"
+          />
+          <PasswordField
+            label="Confirm new password"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            autoComplete="new-password"
+            placeholder="Re-enter your new password"
+          />
+          <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-60">
+            {busy ? 'Resetting…' : 'Reset password'}
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('forgot')}
+            className="w-full text-center text-xs font-semibold text-secondary underline underline-offset-4 hover:text-dark"
+          >
+            Send a new code
+          </button>
         </form>
       )}
     </Modal>

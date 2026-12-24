@@ -5,6 +5,9 @@ import { useState } from 'react'
 
 import ClientsPanel from '../clients/ClientsPanel'
 import MembersPanel from '../members/MembersPanel'
+import NotificationsPanel from '../notifications/NotificationsPanel'
+import ProjectsPanel from '../projects/ProjectsPanel'
+import RequestsPanel from '../requests/RequestsPanel'
 import OverviewPanel from './OverviewPanel'
 import { NAV_GROUPS, NAV_ITEMS, getNavItem } from './navigation'
 import type { SectionId } from './navigation'
@@ -16,7 +19,14 @@ interface DashboardLayoutProps {
   onLogout: () => void
 }
 
-const IMPLEMENTED_SECTIONS: SectionId[] = ['overview', 'clients', 'members']
+const IMPLEMENTED_SECTIONS: SectionId[] = [
+  'overview',
+  'clients',
+  'members',
+  'client-requests',
+  'projects',
+  'notifications',
+]
 
 function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
   const [active, setActive] = useState<SectionId>('overview')
@@ -140,6 +150,9 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
           {view === 'overview' && <OverviewPanel user={user} />}
           {view === 'clients' && <ClientsPanel user={user} />}
           {view === 'members' && <MembersPanel user={user} />}
+          {view === 'client-requests' && <RequestsPanel user={user} />}
+          {view === 'projects' && <ProjectsPanel user={user} />}
+          {view === 'notifications' && <NotificationsPanel />}
         </section>
       </div>
     </main>

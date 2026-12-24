@@ -1,7 +1,12 @@
 // src/features/auth/api.ts
 
 import { request } from '../../lib/http'
-import type { CurrentUser, RegisterPayload } from './types'
+import type {
+  CurrentUser,
+  MessageResponse,
+  PasswordResetConfirmPayload,
+  RegisterPayload,
+} from './types'
 
 export const authApi = {
   getCurrentUser: () => request<CurrentUser>('/auth/me/'),
@@ -14,6 +19,18 @@ export const authApi = {
 
   register: (payload: RegisterPayload) =>
     request<CurrentUser>('/auth/register/', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  requestPasswordReset: (email: string) =>
+    request<MessageResponse>('/auth/password-reset/', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  confirmPasswordReset: (payload: PasswordResetConfirmPayload) =>
+    request<MessageResponse>('/auth/password-reset/confirm/', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

@@ -9,6 +9,7 @@ interface ModalProps {
   eyebrow?: string
   onClose: () => void
   children: ReactNode
+  footer?: ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
 }
 
@@ -19,7 +20,7 @@ const sizeClasses = {
   xl: 'max-w-5xl',
 }
 
-function Modal({ title, eyebrow, onClose, children, size = 'md' }: ModalProps) {
+function Modal({ title, eyebrow, onClose, children, footer, size = 'md' }: ModalProps) {
   const titleId = useId()
   const [hasScrolled, setHasScrolled] = useState(false)
 
@@ -78,6 +79,10 @@ function Modal({ title, eyebrow, onClose, children, size = 'md' }: ModalProps) {
         >
           {children}
         </div>
+
+        {footer && (
+          <footer className="mt-4 shrink-0 border-t border-border pt-4">{footer}</footer>
+        )}
       </div>
     </div>
   )

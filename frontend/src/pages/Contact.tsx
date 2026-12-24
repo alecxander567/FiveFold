@@ -1,7 +1,13 @@
-﻿import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowUpRight, CalendarDays, Clock, Mail, MapPin } from 'lucide-react'
 import building from '../assets/contact.png'
 import { socialLinks } from '../navigation'
+import LoadingOverlay from '../components/ui/LoadingOverlay'
+import SubmitStatusModal from '../components/ui/SubmitStatusModal'
+import MultiChoiceDropdown from '../features/requests/MultiChoiceDropdown'
+import { publicFormsApi } from '../features/requests/api'
+import { buildFeatureDetails } from '../features/requests/formHelpers'
+import type { PublicQuestion } from '../features/requests/types'
 import './Contact.css'
 
 const email = 'fivefoldsoftwaredevelopment@gmail.com'
@@ -35,54 +41,141 @@ function InquiryForm() {
   const [showDates, setShowDates] = useState(false)
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
+  const [name, setName] = useState('')
+  const [emailValue, setEmailValue] = useState('')
+  const [projectType, setProjectType] = useState('')
+  const [budget, setBudget] = useState('')
+  const [detailsValue, setDetailsValue] = useState('')
+  const [featuresQuestion, setFeaturesQuestion] = useState<PublicQuestion | null>(null)
+  const [selectedFeatures, setSelectedFeatures] = useState<string[]>([])
+  const [lastAutoFill, setLastAutoFill] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [modal, setModal] = useState<{ status: 'success' | 'error'; message: string } | null>(
+    null,
+  )
 
-  function prepareEmail(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let active = true
+    publicFormsApi
+      .getSiteForm()
+      .then((form) => {
+        if (!active) return
+        const question = form.questions.find((item) => item.key === 'features')
+        if (question) setFeaturesQuestion(question)
+      })
+      .catch(() => {
+        // The dropdown stays hidden if the form is not reachable.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function handleFeaturesChange(values: string[]) {
+    setSelectedFeatures(values)
+    const autoText = buildFeatureDetails(featuresQuestion, values)
+    if (detailsValue.trim() === '' || detailsValue === lastAutoFill) {
+      setDetailsValue(autoText)
+      setLastAutoFill(autoText)
+    }
+  }
+
+  function resetForm() {
+    setName('')
+    setEmailValue('')
+    setProjectType('')
+    setBudget('')
+    setDetailsValue('')
+    setSelectedFeatures([])
+    setLastAutoFill('')
+    setStart('')
+    setEnd('')
+    setShowDates(false)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const subject = `Project inquiry — ${data.get('type')}`
-    const body = [
-      `From: ${data.get('name')} <${data.get('email')}>`,
-      `Project type: ${data.get('type')}`,
-      `Budget: ${data.get('budget') || 'Undecided'}`,
-      `Timeline: ${start ? start + ' to ' + end : 'Flexible'}`,
-      '',
-      data.get('details'),
-    ].join('\r\n')
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    setSubmitting(true)
+    try {
+      const answers: Record<string, unknown> = {
+        project_type: projectType,
+        project_details: detailsValue,
+      }
+      if (selectedFeatures.length > 0) answers.features = selectedFeatures
+      if (budget) answers.estimated_budget = budget
+      if (start) answers.timeline_start = start
+      if (end) answers.timeline_end = end
+      await publicFormsApi.submitSiteForm({
+        submitted_name: name,
+        submitted_email: emailValue,
+        answers,
+      })
+      resetForm()
+      setModal({ status: 'success', message: 'Your email has been submitted.' })
+    } catch (err) {
+      setModal({
+        status: 'error',
+        message:
+          err instanceof Error ? err.message : 'Could not send your email. Please try again.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <form onSubmit={prepareEmail} className="inquiry grid min-w-0 gap-x-5 gap-y-6 rounded-3xl bg-[#fcf6ef] p-5 shadow-[0_16px_60px_#42281520] sm:grid-cols-2 sm:p-8 2xl:p-10">
+    <>
+    <form onSubmit={handleSubmit} className="inquiry grid min-w-0 gap-x-5 gap-y-6 rounded-3xl bg-[#fcf6ef] p-5 shadow-[0_16px_60px_#42281520] sm:grid-cols-2 sm:p-8 2xl:p-10">
       <div className="col-span-full mb-2">
-        <h2 className="text-3xl font-bold tracking-tight 2xl:text-4xl">Send Us a Message</h2>
+        <h2 className="text-3xl font-bold tracking-tight 2xl:text-4xl">Send Us an Email</h2>
         <p className="mt-2 text-secondary">Fill in the details below and we’ll get back to you soon.</p>
       </div>
       <label><span>Full Name</span>
-        <input required name="name" autoComplete="name" placeholder="Your name" pattern=".*\S.*" />
+        <input required name="name" autoComplete="name" placeholder="Your name" pattern=".*\S.*" value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <label><span>Email Address</span>
-        <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" />
+        <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" value={emailValue} onChange={(event) => setEmailValue(event.target.value)} />
       </label>
       <label className="col-span-full"><span>Project Type</span>
-        <select required name="type" defaultValue="">
+        <select required name="type" value={projectType} onChange={(event) => setProjectType(event.target.value)}>
           <option value="" disabled>Select a project type</option>
-          <option>Web Development</option>
-          <option>Mobile App Development</option>
-          <option>UI/UX Design</option>
-          <option>Custom Software</option>
-          <option>Other</option>
+          <option value="website">Web Development</option>
+          <option value="mobile_app">Mobile App Development</option>
+          <option value="ui_ux">UI/UX Design</option>
+          <option value="software">Custom Software</option>
+          <option value="other">Other</option>
         </select>
       </label>
+      {featuresQuestion && (
+        <div className="col-span-full">
+          <span className="block font-semibold">{featuresQuestion.label}</span>
+          <MultiChoiceDropdown
+            options={featuresQuestion.options}
+            selected={selectedFeatures}
+            onChange={handleFeaturesChange}
+            placeholder="Select project requirements (optional)"
+          />
+          <p className="mt-1 text-xs text-secondary">
+            You can always type more manually in the project details field for more features you
+            need.
+          </p>
+        </div>
+      )}
       <label className="col-span-full"><span>Project Details</span>
-        <textarea required name="details" rows={3} placeholder="Tell us about your idea, goals, and requirements..." />
+        <textarea required name="details" rows={3} placeholder="Tell us about your idea, goals, and requirements..." value={detailsValue} onChange={(event) => setDetailsValue(event.target.value)} />
+        {lastAutoFill && detailsValue === lastAutoFill && (
+          <span className="mt-1 block text-xs font-normal text-secondary">
+            Filled from your selected features. You can edit this text.
+          </span>
+        )}
       </label>
       <label>Estimated Budget
-        <select name="budget" defaultValue="">
+        <select name="budget" value={budget} onChange={(event) => setBudget(event.target.value)}>
           <option value="">Select a range</option>
-          <option>Under ₱25,000</option>
-          <option>₱25,000 – ₱49,999</option>
-          <option>₱50,000 – ₱99,999</option>
-          <option>₱100,000+</option>
+          <option value="under_25k">Under ₱25,000</option>
+          <option value="25k_50k">₱25,000 – ₱49,999</option>
+          <option value="50k_100k">₱50,000 – ₱99,999</option>
+          <option value="100k_plus">₱100,000+</option>
         </select>
       </label>
       <fieldset className="min-w-0">
@@ -90,10 +183,10 @@ function InquiryForm() {
         {showDates ? (
           <div className="grid gap-2">
             <label>Start date
-              <input type="date" required value={start} max={end} onChange={e => setStart(e.target.value)} />
+              <input type="date" required value={start} max={end || undefined} onChange={e => setStart(e.target.value)} />
             </label>
             <label>End date
-              <input type="date" required value={end} min={start} onChange={e => setEnd(e.target.value)} />
+              <input type="date" required value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} />
             </label>
             <button type="button" className="text-sm underline" onClick={() => { setStart(''); setEnd(''); setShowDates(false) }}>Clear dates</button>
           </div>
@@ -104,10 +197,21 @@ function InquiryForm() {
         )}
       </fieldset>
       <div className="col-span-full mt-2 text-center">
-        <button className="btn-primary w-full" type="submit">Send Message <ArrowUpRight size={18} /></button>
-        <p className="mt-2 text-xs text-secondary">Opens your email app to review and send.</p>
+        <button className="btn-primary w-full" type="submit" disabled={submitting}>
+          {submitting ? 'Submitting…' : <>Submit Project Requirements <ArrowUpRight size={18} /></>}
+        </button>
+        <p className="mt-2 text-xs text-secondary">We’ll get back to you soon.</p>
       </div>
     </form>
+    {submitting && <LoadingOverlay message="Submitting your email…" />}
+    {!submitting && modal && (
+      <SubmitStatusModal
+        status={modal.status}
+        message={modal.message}
+        onClose={() => setModal(null)}
+      />
+    )}
+    </>
   )
 }
 

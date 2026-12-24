@@ -14,7 +14,11 @@ import About from './pages/About'
 import Home from './pages/Home'
 
 import Contact from './pages/Contact'
+import RequestLink from './pages/RequestLink'
 import { isAbout, isContact } from './navigation'
+
+const requestToken = window.location.pathname.match(/^\/request\/([^/]+)\/?$/)?.[1] ?? null
+const decodedRequestToken = requestToken ? decodeURIComponent(requestToken) : null
 
 function App() {
   const [user, setUser] = useState<CurrentUser | null>(null)
@@ -67,7 +71,15 @@ function App() {
     ) : (
       <>
         <Navbar onWorkspaceClick={handleWorkspaceClick} isAuthenticated={Boolean(user)} />
-        {isContact ? <Contact /> : isAbout ? <About /> : <Home />}
+        {decodedRequestToken ? (
+          <RequestLink token={decodedRequestToken} />
+        ) : isContact ? (
+          <Contact />
+        ) : isAbout ? (
+          <About />
+        ) : (
+          <Home />
+        )}
         <Footer />
         {authOpen && (
           <AuthModal

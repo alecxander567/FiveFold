@@ -26,3 +26,14 @@ export interface RegisterPayload {
   last_name?: string
   display_name?: string
 }
+
+export interface MessageResponse {
+  message: string
+}
+
+export interface PasswordResetConfirmPayload {
+  email: string
+  code: string
+  password: string
+  confirm_password: string
+}
