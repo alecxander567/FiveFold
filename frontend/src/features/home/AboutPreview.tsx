@@ -6,12 +6,12 @@ export default function AboutPreview() {
       <div className="container-custom grid gap-6 md:grid-cols-2">
         <div>
           <p className="section-label">About FiveFold</p>
-          <h2 className="section-title">Five people, one team.</h2>
+          <h2 className="section-title">One team.</h2>
         </div>
         <div>
           <p className="max-w-xl text-lg leading-relaxed">
             Based in Davao, Philippines, we design and build websites and mobile
-            apps. Our five-person team works together from the first sketch
+            apps. Our team works together from the first sketch
             through testing and launch.
           </p>
           <a href="/about" className="btn-secondary mt-6">

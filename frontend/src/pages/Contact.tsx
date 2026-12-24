@@ -4,9 +4,9 @@ import building from '../assets/contact.png'
 import { socialLinks } from '../navigation'
 import './Contact.css'
 
-const email = 'hello@fivefold.dev'
+const email = 'fivefoldsoftwaredevelopment@gmail.com'
 const details = [
-  { icon: Mail, title: 'Email Us', value: <a href={`mailto:${email}`}>{email}</a> },
+  { icon: Mail, title: 'Email Us', value: <a className="[overflow-wrap:anywhere]" href={`mailto:${email}`}>{email}</a> },
   { icon: MapPin, title: 'Location', value: 'Davao City, Philippines' },
   { icon: Clock, title: 'Response Time', value: 'Usually within 1 business day' },
 ]

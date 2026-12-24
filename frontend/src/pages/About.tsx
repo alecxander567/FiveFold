@@ -19,7 +19,7 @@ export default function About() {
               the screens we design and the features we build.
             </p>
             <p>
-              Our team of five brings interface design, web and iOS development,
+              Our team brings interface design, web and iOS development,
               and quality assurance together. We build the services behind each
               screen, test the finished product, and document how it works.
             </p>

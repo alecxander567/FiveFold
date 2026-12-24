@@ -17,7 +17,7 @@ function Hero() {
       className="hero relative isolate overflow-hidden"
     >
       <img src={cafeHero} alt="" fetchPriority="high" className="hero-photo" />
-      <div className="container-custom relative pt-28 pb-4 lg:py-24">
+      <div className="container-custom relative pt-28 pb-4 lg:pt-8 lg:pb-40">
         <div className="max-w-3xl">
           <p className="section-label">
             Software Development Team · Davao, PH

@@ -39,11 +39,11 @@ function Footer() {
 
             <div className="space-y-4">
               <a
-                href="mailto:hello@fivefold.dev"
-                className="flex items-center gap-3 text-sm hover:text-gold"
+                href="mailto:fivefoldsoftwaredevelopment@gmail.com"
+                className="flex items-center gap-3 text-sm [overflow-wrap:anywhere] hover:text-gold"
               >
                 <Mail size={17} />
-                hello@fivefold.dev
+                fivefoldsoftwaredevelopment@gmail.com
               </a>
 
               <p className="flex items-center gap-3 text-sm">

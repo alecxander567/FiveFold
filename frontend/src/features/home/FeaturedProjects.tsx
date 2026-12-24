@@ -90,7 +90,7 @@ function FeaturedProjects() {
                   </div>
 
                   <a
-                    href={`mailto:hello@fivefold.dev?subject=${encodeURIComponent(project.title)}`}
+                    href={`mailto:fivefoldsoftwaredevelopment@gmail.com?subject=${encodeURIComponent(project.title)}`}
                     aria-label={`Ask about ${project.title}`}
                     className="flex size-11 shrink-0 items-center justify-center rounded-full bg-cream/20 transition-colors hover:bg-sand hover:text-dark"
                   >

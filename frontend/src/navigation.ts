@@ -7,7 +7,6 @@ export const navLinks = [
   { name: 'Services', href: '/#services' },
   { name: 'Projects', href: '/#projects' },
   { name: 'Team', href: '/#team' },
-  { name: 'Events', href: '/#events' },
 ]
 
 // Replace these URLs with FiveFold's official social media profiles.
