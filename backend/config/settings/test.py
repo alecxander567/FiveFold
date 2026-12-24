@@ -9,8 +9,16 @@ PASSWORD_HASHERS = [
 ]
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+# Tests must not send real email through Brevo or to a real address from .env.
+BREVO_API_KEY = ""
+PROJECT_REQUIREMENTS_EMAIL = ""
 
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
-    "DEFAULT_THROTTLE_RATES": {"auth": None, "public": None},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": None,
+        "public": None,
+        "password_reset_request": None,
+        "password_reset_confirm": None,
+    },
 }

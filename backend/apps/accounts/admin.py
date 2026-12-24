@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.forms import UserChangeForm, UserCreationForm
 
-from .models import Invitation, MemberProfile, MemberRequest, User
+from .models import Invitation, MemberProfile, MemberRequest, PasswordResetCode, User
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -85,6 +85,22 @@ class InvitationAdmin(admin.ModelAdmin):
         "status",
         "created_at",
         "updated_at",
+    )
+
+
+@admin.register(PasswordResetCode)
+class PasswordResetCodeAdmin(admin.ModelAdmin):
+    list_display = ("user", "expires_at", "used_at", "attempts", "created_at")
+    list_filter = ("used_at",)
+    search_fields = ("user__email",)
+    readonly_fields = (
+        "id",
+        "user",
+        "code_hash",
+        "expires_at",
+        "used_at",
+        "attempts",
+        "created_at",
     )
 
 

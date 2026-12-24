@@ -25,7 +25,21 @@ env = environ.Env(
     DEFAULT_CURRENCY=(str, "PHP"),
     EMAIL_BACKEND=(str, "django.core.mail.backends.console.EmailBackend"),
     DEFAULT_FROM_EMAIL=(str, "no-reply@example.test"),
+    EMAIL_FROM_NAME=(str, "Team"),
+    BREVO_API_KEY=(str, ""),
+    BREVO_API_URL=(str, "https://api.brevo.com/v3/smtp/email"),
+    BREVO_SENDER_EMAIL=(str, ""),
+    BREVO_TIMEOUT_SECONDS=(int, 10),
+    PROJECT_REQUIREMENTS_EMAIL=(str, ""),
+    PASSWORD_RESET_CODE_TTL_MINUTES=(int, 10),
+    PASSWORD_RESET_MAX_ATTEMPTS=(int, 5),
     PUBLIC_FORM_BASE_URL=(str, "http://localhost:8000"),
+    FRONTEND_FORM_BASE_URL=(str, "http://localhost:5173"),
+    EMAIL_HOST=(str, ""),
+    EMAIL_PORT=(int, 587),
+    EMAIL_HOST_USER=(str, ""),
+    EMAIL_HOST_PASSWORD=(str, ""),
+    EMAIL_USE_TLS=(bool, True),
 )
 
 # Real environment variables take precedence over the local .env file.
@@ -49,6 +63,9 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.audit",
     "apps.clients",
+    "apps.notifications",
+    "apps.client_requests",
+    "apps.projects",
 ]
 
 MIDDLEWARE = [
@@ -136,6 +153,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": "30/minute",
         "public": "60/minute",
+        "password_reset_request": "5/hour",
+        "password_reset_confirm": "10/hour",
     },
 }
 
@@ -149,5 +168,24 @@ SPECTACULAR_SETTINGS = {
 
 EMAIL_BACKEND = env("EMAIL_BACKEND")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+EMAIL_FROM_NAME = env("EMAIL_FROM_NAME")
+BREVO_API_KEY = env("BREVO_API_KEY")
+BREVO_API_URL = env("BREVO_API_URL")
+BREVO_SENDER_EMAIL = env("BREVO_SENDER_EMAIL")
+BREVO_TIMEOUT_SECONDS = env("BREVO_TIMEOUT_SECONDS")
+PROJECT_REQUIREMENTS_EMAIL = env("PROJECT_REQUIREMENTS_EMAIL")
+PASSWORD_RESET_CODE_TTL_MINUTES = env("PASSWORD_RESET_CODE_TTL_MINUTES")
+PASSWORD_RESET_MAX_ATTEMPTS = env("PASSWORD_RESET_MAX_ATTEMPTS")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY")
 PUBLIC_FORM_BASE_URL = env("PUBLIC_FORM_BASE_URL")
+FRONTEND_FORM_BASE_URL = env("FRONTEND_FORM_BASE_URL")
+
+# SMTP host is optional. Development uses the console email backend. When an
+# SMTP provider (for example Brevo) is configured later, set EMAIL_HOST and
+# the credentials through environment variables only.
+if env("EMAIL_HOST"):
+    EMAIL_HOST = env("EMAIL_HOST")
+    EMAIL_PORT = env("EMAIL_PORT")
+    EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+    EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+    EMAIL_USE_TLS = env("EMAIL_USE_TLS")

@@ -12,6 +12,9 @@ from rest_framework.views import APIView
 
 from apps.accounts.api.serializers.auth import (
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
+    PasswordResetResponseSerializer,
     ProfileUpdateSerializer,
     RegisterSerializer,
 )
@@ -23,6 +26,17 @@ from apps.accounts.services.invitation_service import (
     get_invitation_for_token,
 )
 from apps.accounts.services.member_service import update_own_profile
+from apps.accounts.services.password_reset_service import (
+    request_password_reset,
+    reset_password_with_code,
+)
+
+PASSWORD_RESET_REQUESTED = {
+    "message": (
+        "If an account exists for that email, we sent a 6-digit reset code. "
+        "Check your inbox and spam folder."
+    )
+}
 
 
 class RegisterView(APIView):
@@ -52,6 +66,49 @@ class LoginView(APIView):
         # Make sure the browser receives the CSRF cookie for authenticated requests.
         get_token(request)
         return Response(UserSerializer(user).data)
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_request"
+
+    @extend_schema(
+        request=PasswordResetRequestSerializer,
+        responses={200: PasswordResetResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        request_password_reset(
+            email=serializer.validated_data["email"],
+            request=request,
+        )
+        return Response(PASSWORD_RESET_REQUESTED, status=status.HTTP_200_OK)
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset_confirm"
+
+    @extend_schema(
+        request=PasswordResetConfirmSerializer,
+        responses={200: PasswordResetResponseSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        reset_password_with_code(
+            email=serializer.validated_data["email"],
+            code=serializer.validated_data["code"],
+            new_password=serializer.validated_data["password"],
+            request=request,
+        )
+        return Response(
+            {"message": "Your password has been reset. You can now sign in."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class LogoutView(APIView):

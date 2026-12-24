@@ -37,6 +37,13 @@ class ConflictError(DomainError):
     default_detail = "The request conflicts with the current state of the record."
 
 
+class LinkUnavailableError(DomainError):
+    """Raised when a public form link is expired, revoked, or used up."""
+
+    status_code = status.HTTP_410_GONE
+    default_detail = "This form link is no longer available."
+
+
 def domain_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     if isinstance(exc, DomainError):
         return Response({"detail": exc.detail}, status=exc.status_code)
