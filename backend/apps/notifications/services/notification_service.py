@@ -4,9 +4,10 @@ from typing import Any
 
 from django.db import transaction
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 
 from apps.accounts.models import MemberProfile, User
-from apps.notifications.models import EmailDelivery, Notification
+from apps.notifications.models import EmailDelivery, Notification, NotificationPreference
 from apps.notifications.services.email_service import deliver_email, queue_email
 
 
@@ -31,6 +32,7 @@ def create_notification(
     body: str = "",
     target_type: str = "",
     target_id: str = "",
+    dedupe_key: str | None = None,
 ) -> Notification:
     return Notification.objects.create(
         recipient=recipient,
@@ -39,7 +41,22 @@ def create_notification(
         body=body,
         target_type=target_type,
         target_id=str(target_id or ""),
+        dedupe_key=dedupe_key,
     )
+
+
+def mark_notification_read(*, notification: Notification) -> Notification:
+    if notification.read_at is None:
+        notification.read_at = timezone.now()
+        notification.save(update_fields=["read_at"])
+    return notification
+
+
+def mark_all_notifications_read(*, user: User) -> int:
+    return Notification.objects.filter(
+        recipient=user,
+        read_at__isnull=True,
+    ).update(read_at=timezone.now())
 
 
 def _schedule_delivery(delivery: EmailDelivery) -> None:
@@ -67,6 +84,17 @@ def queue_event_email(
     return delivery
 
 
+def _preference_flags(recipient: User, event_type: str) -> tuple[bool, bool]:
+    """Return effective (in_app_enabled, email_enabled) for one event."""
+    preference = NotificationPreference.objects.filter(
+        user=recipient,
+        event_type=event_type,
+    ).first()
+    if preference is None:
+        return True, True
+    return preference.in_app_enabled, preference.email_enabled
+
+
 def notify_user(
     *,
     recipient: User,
@@ -77,19 +105,41 @@ def notify_user(
     target_id: str = "",
     email_template_key: str | None = None,
     email_context: dict[str, Any] | None = None,
-) -> Notification:
-    """Create one in-app notification and, when given, one email delivery."""
-    notification = create_notification(
-        recipient=recipient,
-        event_type=event_type,
-        title=title,
-        body=body,
-        target_type=target_type,
-        target_id=target_id,
-    )
-    if email_template_key:
+    email_event_key: str | None = None,
+    dedupe_key: str | None = None,
+    respect_preferences: bool = True,
+) -> Notification | None:
+    """Create one in-app notification and, when given, one email delivery.
+
+    When ``respect_preferences`` is true (the default), the recipient's stored
+    preference for the event type can disable in-app or email delivery. A
+    ``dedupe_key`` makes the in-app record idempotent: an existing record means
+    the event was already delivered.
+    """
+    if dedupe_key:
+        existing = Notification.objects.filter(dedupe_key=dedupe_key).first()
+        if existing is not None:
+            return existing
+
+    in_app_enabled = True
+    email_enabled = True
+    if respect_preferences:
+        in_app_enabled, email_enabled = _preference_flags(recipient, event_type)
+
+    notification: Notification | None = None
+    if in_app_enabled:
+        notification = create_notification(
+            recipient=recipient,
+            event_type=event_type,
+            title=title,
+            body=body,
+            target_type=target_type,
+            target_id=target_id,
+            dedupe_key=dedupe_key,
+        )
+    if email_template_key and email_enabled:
         delivery = queue_email(
-            event_key=f"{event_type}:{target_id}:{recipient.id}",
+            event_key=email_event_key or f"{event_type}:{target_id}:{recipient.id}",
             recipient_email=recipient.email,
             template_key=email_template_key,
             context=email_context,
@@ -115,16 +165,17 @@ def notify_team(
     """
     notifications: list[Notification] = []
     for recipient in get_active_team_recipients():
-        notifications.append(
-            notify_user(
-                recipient=recipient,
-                event_type=event_type,
-                title=title,
-                body=body,
-                target_type=target_type,
-                target_id=target_id,
-                email_template_key=email_template_key,
-                email_context=email_context,
-            )
+        notification = notify_user(
+            recipient=recipient,
+            event_type=event_type,
+            title=title,
+            body=body,
+            target_type=target_type,
+            target_id=target_id,
+            email_template_key=email_template_key,
+            email_context=email_context,
+            respect_preferences=False,
         )
+        if notification is not None:
+            notifications.append(notification)
     return notifications

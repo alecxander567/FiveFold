@@ -35,6 +35,7 @@ env = environ.Env(
     PASSWORD_RESET_MAX_ATTEMPTS=(int, 5),
     PUBLIC_FORM_BASE_URL=(str, "http://localhost:8000"),
     FRONTEND_FORM_BASE_URL=(str, "http://localhost:5173"),
+    TASK_DUE_SOON_DAYS=(int, 2),
     EMAIL_HOST=(str, ""),
     EMAIL_PORT=(int, 587),
     EMAIL_HOST_USER=(str, ""),
@@ -66,6 +67,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.client_requests",
     "apps.projects",
+    "apps.tasks",
 ]
 
 MIDDLEWARE = [
@@ -179,6 +181,7 @@ PASSWORD_RESET_MAX_ATTEMPTS = env("PASSWORD_RESET_MAX_ATTEMPTS")
 DEFAULT_CURRENCY = env("DEFAULT_CURRENCY")
 PUBLIC_FORM_BASE_URL = env("PUBLIC_FORM_BASE_URL")
 FRONTEND_FORM_BASE_URL = env("FRONTEND_FORM_BASE_URL")
+TASK_DUE_SOON_DAYS = env("TASK_DUE_SOON_DAYS")
 
 # SMTP host is optional. Development uses the console email backend. When an
 # SMTP provider (for example Brevo) is configured later, set EMAIL_HOST and

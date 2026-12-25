@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 
+import SearchInput from '../../components/ui/SearchInput'
 import { useConfirm } from '../../components/ui/confirm-context'
 import { useLoading } from '../../components/ui/loading-context'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { membersApi } from './api'
 import type { TeamMember } from './types'
 import type { CurrentUser } from '../auth/types'
@@ -25,8 +27,8 @@ function MemberDirectory({ user }: MemberDirectoryProps) {
   const [hasNext, setHasNext] = useState(false)
   const [hasPrevious, setHasPrevious] = useState(false)
   const [page, setPage] = useState(1)
-  const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [approvalFilter, setApprovalFilter] = useState('')
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -35,7 +37,11 @@ function MemberDirectory({ user }: MemberDirectoryProps) {
   useEffect(() => {
     let active = true
     membersApi
-      .list({ search, approval_status: approvalFilter, page })
+      .list({
+        search: debouncedSearch.trim(),
+        approval_status: approvalFilter,
+        page,
+      })
       .then((result) => {
         if (!active) return
         setMembers(result.results)
@@ -51,7 +57,7 @@ function MemberDirectory({ user }: MemberDirectoryProps) {
     return () => {
       active = false
     }
-  }, [search, approvalFilter, page, reloadToken])
+  }, [debouncedSearch, approvalFilter, page, reloadToken])
 
   async function run(id: string, action: () => Promise<unknown>, message = 'Working…') {
     setBusyId(id)
@@ -103,24 +109,14 @@ function MemberDirectory({ user }: MemberDirectoryProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
+        <SearchInput
+          value={search}
+          onChange={(value) => {
             setPage(1)
-            setSearch(searchInput)
+            setSearch(value)
           }}
-          className="flex gap-2"
-        >
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search members…"
-            className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
-          />
-          <button type="submit" className="btn-primary px-4 py-2 text-xs">
-            Search
-          </button>
-        </form>
+          placeholder="Search members…"
+        />
         <select
           value={approvalFilter}
           onChange={(event) => {

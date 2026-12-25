@@ -4,6 +4,8 @@
 import { useEffect, useState } from 'react'
 
 import Modal from '../../components/ui/Modal'
+import SearchInput from '../../components/ui/SearchInput'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import ClientDetail from './ClientDetail'
 import ClientForm from './ClientForm'
 import { serviceTypeLabels, serviceTypeOptions } from './labels'
@@ -28,8 +30,8 @@ function ClientsPanel({ user }: ClientsPanelProps) {
   const [hasNext, setHasNext] = useState(false)
   const [hasPrevious, setHasPrevious] = useState(false)
   const [page, setPage] = useState(1)
-  const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [statusFilter, setStatusFilter] = useState('')
   const [serviceFilter, setServiceFilter] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -43,7 +45,12 @@ function ClientsPanel({ user }: ClientsPanelProps) {
   useEffect(() => {
     let active = true
     clientsApi
-      .list({ search, status: statusFilter, service_type: serviceFilter, page })
+      .list({
+        search: debouncedSearch.trim(),
+        status: statusFilter,
+        service_type: serviceFilter,
+        page,
+      })
       .then((result) => {
         if (!active) return
         setClients(result.results)
@@ -59,7 +66,7 @@ function ClientsPanel({ user }: ClientsPanelProps) {
     return () => {
       active = false
     }
-  }, [search, statusFilter, serviceFilter, page, reloadToken])
+  }, [debouncedSearch, statusFilter, serviceFilter, page, reloadToken])
 
   useEffect(() => {
     if (!selectedId) return
@@ -103,24 +110,14 @@ function ClientsPanel({ user }: ClientsPanelProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
+        <SearchInput
+          value={search}
+          onChange={(value) => {
             setPage(1)
-            setSearch(searchInput)
+            setSearch(value)
           }}
-          className="flex gap-2"
-        >
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search clients…"
-            className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
-          />
-          <button type="submit" className="btn-primary px-4 py-2 text-xs">
-            Search
-          </button>
-        </form>
+          placeholder="Search clients…"
+        />
 
         <select
           value={statusFilter}

@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react'
 
 import AlertModal from '../../components/ui/AlertModal'
+import SearchInput from '../../components/ui/SearchInput'
 import Modal from '../../components/ui/Modal'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { clientsApi } from '../clients/api'
 import type { ClientSummary } from '../clients/types'
 import { requestsApi } from './api'
@@ -59,8 +61,8 @@ function RequestsPanel({ user }: RequestsPanelProps) {
   const [hasPrevious, setHasPrevious] = useState(false)
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
-  const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [error, setError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
 
@@ -94,7 +96,7 @@ function RequestsPanel({ user }: RequestsPanelProps) {
   useEffect(() => {
     let active = true
     requestsApi
-      .listSubmissions({ status: statusFilter, search, page })
+      .listSubmissions({ status: statusFilter, search: debouncedSearch.trim(), page })
       .then((result) => {
         if (!active) return
         setSubmissions(result.results)
@@ -110,7 +112,7 @@ function RequestsPanel({ user }: RequestsPanelProps) {
     return () => {
       active = false
     }
-  }, [statusFilter, search, page, reloadToken])
+  }, [statusFilter, debouncedSearch, page, reloadToken])
 
   useEffect(() => {
     if (!selectedId) return
@@ -470,24 +472,14 @@ function RequestsPanel({ user }: RequestsPanelProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
+        <SearchInput
+          value={search}
+          onChange={(value) => {
             setPage(1)
-            setSearch(searchInput)
+            setSearch(value)
           }}
-          className="flex gap-2"
-        >
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search submissions…"
-            className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
-          />
-          <button type="submit" className="btn-primary px-4 py-2 text-xs">
-            Search
-          </button>
-        </form>
+          placeholder="Search submissions…"
+        />
 
         <select
           value={statusFilter}

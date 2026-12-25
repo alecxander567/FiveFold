@@ -10,9 +10,21 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.api.permissions import IsApprovedMember
-from apps.notifications.api.serializers import NotificationSerializer
+from apps.notifications.api.serializers import (
+    NotificationPreferenceSerializer,
+    NotificationPreferenceUpdateSerializer,
+    NotificationSerializer,
+)
 from apps.notifications.selectors.notification_selectors import (
     get_notifications_queryset,
+)
+from apps.notifications.services.notification_service import (
+    mark_all_notifications_read,
+    mark_notification_read,
+)
+from apps.notifications.services.preference_service import (
+    get_user_preferences,
+    update_user_preference,
 )
 from common.exceptions import NotFoundError
 
@@ -55,7 +67,51 @@ class NotificationMarkReadView(APIView):
         )
         if notification is None:
             raise NotFoundError("Notification not found.")
-        if notification.read_at is None:
-            notification.read_at = timezone.now()
-            notification.save(update_fields=["read_at"])
-        return Response(NotificationSerializer(notification).data)
+        return Response(
+            NotificationSerializer(mark_notification_read(notification=notification)).data
+        )
+
+
+class NotificationMarkAllReadView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedMember]
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        updated = mark_all_notifications_read(user=request.user)
+        return Response({"updated": updated, "read_at": timezone.now().isoformat()})
+
+
+class NotificationPreferenceListView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedMember]
+
+    @extend_schema(responses={200: NotificationPreferenceSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        preferences = get_user_preferences(user=request.user)
+        return Response(NotificationPreferenceSerializer(preferences, many=True).data)
+
+
+class NotificationPreferenceDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsApprovedMember]
+
+    @extend_schema(
+        request=NotificationPreferenceUpdateSerializer,
+        responses={200: NotificationPreferenceSerializer},
+    )
+    def patch(self, request: Request, event_type: str) -> Response:
+        serializer = NotificationPreferenceUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        preference = update_user_preference(
+            user=request.user,
+            event_type=event_type,
+            in_app_enabled=serializer.validated_data.get("in_app_enabled"),
+            email_enabled=serializer.validated_data.get("email_enabled"),
+        )
+        return Response(
+            NotificationPreferenceSerializer(
+                {
+                    "event_type": preference.event_type,
+                    "in_app_enabled": preference.in_app_enabled,
+                    "email_enabled": preference.email_enabled,
+                }
+            ).data
+        )

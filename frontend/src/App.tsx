@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import Footer from './components/layout/Footer'
 import Navbar from './components/layout/Navbar'
 import ConfirmDialogProvider from './components/ui/ConfirmDialogProvider'
+import AlertDialogProvider from './components/ui/AlertDialogProvider'
 import LoadingDialogProvider from './components/ui/LoadingDialogProvider'
 import AuthModal from './features/auth/AuthModal'
 import { authApi } from './features/auth/api'
@@ -66,7 +67,7 @@ function App() {
       <DashboardLayout
         user={user}
         onExit={() => setDashboardOpen(false)}
-        onLogout={() => void handleLogout()}
+        onLogout={handleLogout}
       />
     ) : (
       <>
@@ -92,7 +93,9 @@ function App() {
 
   return (
     <ConfirmDialogProvider>
-      <LoadingDialogProvider>{content}</LoadingDialogProvider>
+      <LoadingDialogProvider>
+        <AlertDialogProvider>{content}</AlertDialogProvider>
+      </LoadingDialogProvider>
     </ConfirmDialogProvider>
   )
 }

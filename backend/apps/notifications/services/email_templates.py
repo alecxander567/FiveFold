@@ -84,6 +84,98 @@ def render_email(template_key: str, context: dict) -> tuple[str, str]:
         )
         return subject, body
 
+    if template_key in ("task_assigned", "task_reassigned"):
+        task_title = context.get("task_title") or "a task"
+        project_name = context.get("project_name") or "a project"
+        due_date = context.get("due_date") or "not set"
+        action = "assigned to" if template_key == "task_assigned" else "reassigned to"
+        subject = f"Task {action} you: {task_title}"
+        body = "\n".join(
+            [
+                f"You were {action} the task {task_title} in project {project_name}.",
+                "",
+                f"Due date: {due_date}",
+                "Sign in to the workspace to view the task.",
+            ]
+        )
+        return subject, body
+
+    if template_key == "task_list_assigned":
+        project_name = context.get("project_name") or "a project"
+        titles = context.get("task_titles") or []
+        count = context.get("task_count") or (len(titles) if isinstance(titles, list) else 1)
+        due_date = context.get("due_date") or "not set"
+        subject = f"You were assigned {count} task(s) in {project_name}"
+        lines = [
+            f"You were assigned {count} task(s) in project {project_name}.",
+            "",
+            "Task list:",
+        ]
+        if isinstance(titles, list):
+            for index, title in enumerate(titles, start=1):
+                lines.append(f"{index}. {title}")
+        lines.extend(
+            [
+                "",
+                f"Shared due date: {due_date}",
+                "Sign in to the workspace to open your to-do list "
+                "and submit completion for each task.",
+            ]
+        )
+        return subject, "\n".join(lines)
+
+    if template_key == "task_completion_approved":
+        task_title = context.get("task_title") or "a task"
+        project_name = context.get("project_name") or "a project"
+        subject = f"Task completion approved: {task_title}"
+        body = "\n".join(
+            [
+                f"Your completion documentation for the task {task_title} "
+                f"in project {project_name} was approved.",
+                "",
+                "The task is marked Done. Sign in to the workspace to view it.",
+            ]
+        )
+        return subject, body
+
+    if template_key == "task_completion_declined":
+        task_title = context.get("task_title") or "a task"
+        project_name = context.get("project_name") or "a project"
+        notes = context.get("review_notes") or "No notes were provided."
+        subject = f"Task completion declined: {task_title}"
+        body = "\n".join(
+            [
+                f"Your completion documentation for the task {task_title} "
+                f"in project {project_name} was declined.",
+                "",
+                "Review notes:",
+                notes,
+                "",
+                "The task returned to In Progress. Address the notes and resubmit.",
+            ]
+        )
+        return subject, body
+
+    if template_key in ("task_due_soon", "task_overdue"):
+        task_title = context.get("task_title") or "a task"
+        project_name = context.get("project_name") or "a project"
+        due_date = context.get("due_date") or "not set"
+        if template_key == "task_due_soon":
+            subject = f"Task due soon: {task_title}"
+            lead = f"The task {task_title} in project {project_name} is due soon."
+        else:
+            subject = f"Task overdue: {task_title}"
+            lead = f"The task {task_title} in project {project_name} is overdue."
+        body = "\n".join(
+            [
+                lead,
+                "",
+                f"Due date: {due_date}",
+                "Sign in to the workspace to update the task.",
+            ]
+        )
+        return subject, body
+
     subject = "Team notification"
     body = context.get("message") or "You have a new notification in the workspace."
     return subject, body

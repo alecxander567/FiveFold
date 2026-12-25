@@ -7,6 +7,7 @@ import type {
   FormLinkCreated,
   LinkCreatePayload,
   NotificationItem,
+  NotificationPreference,
   Paginated,
   PublicForm,
   PublicLinkForm,
@@ -124,4 +125,24 @@ export const notificationsApi = {
 
   markRead: (id: string) =>
     request<NotificationItem>(`/notifications/${id}/read/`, { method: 'POST' }),
+
+  markAllRead: () =>
+    request<{ updated: number; read_at: string }>('/notifications/read-all/', {
+      method: 'POST',
+    }),
+
+  listPreferences: () =>
+    request<NotificationPreference[]>('/notifications/preferences/'),
+
+  updatePreference: (
+    eventType: string,
+    payload: { in_app_enabled?: boolean; email_enabled?: boolean },
+  ) =>
+    request<NotificationPreference>(
+      `/notifications/preferences/${encodeURIComponent(eventType)}/`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      },
+    ),
 }

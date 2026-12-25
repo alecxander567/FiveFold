@@ -18,6 +18,7 @@ class Notification(models.Model):
     body = models.TextField(blank=True)
     target_type = models.CharField(max_length=100, blank=True)
     target_id = models.CharField(max_length=64, blank=True)
+    dedupe_key = models.CharField(max_length=255, unique=True, null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 

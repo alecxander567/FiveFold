@@ -4,6 +4,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 
 import Modal from '../../components/ui/Modal'
+import SearchInput from '../../components/ui/SearchInput'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { clientsApi } from '../clients/api'
 import type { ClientSummary } from '../clients/types'
 import { membersApi } from '../members/api'
@@ -55,8 +57,8 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   const [hasPrevious, setHasPrevious] = useState(false)
   const [page, setPage] = useState(1)
   const [statusFilter, setStatusFilter] = useState('')
-  const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [error, setError] = useState('')
   const [reloadToken, setReloadToken] = useState(0)
 
@@ -87,7 +89,7 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   useEffect(() => {
     let active = true
     projectsApi
-      .list({ status: statusFilter, search, page })
+      .list({ status: statusFilter, search: debouncedSearch.trim(), page })
       .then((result) => {
         if (!active) return
         setProjects(result.results)
@@ -103,7 +105,7 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
     return () => {
       active = false
     }
-  }, [statusFilter, search, page, reloadToken])
+  }, [statusFilter, debouncedSearch, page, reloadToken])
 
   useEffect(() => {
     if (!selectedId) return
@@ -252,24 +254,14 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
+        <SearchInput
+          value={search}
+          onChange={(value) => {
             setPage(1)
-            setSearch(searchInput)
+            setSearch(value)
           }}
-          className="flex gap-2"
-        >
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search projects…"
-            className="rounded-lg border border-border bg-white px-3 py-2 text-sm"
-          />
-          <button type="submit" className="btn-primary px-4 py-2 text-xs">
-            Search
-          </button>
-        </form>
+          placeholder="Search projects…"
+        />
         <select
           value={statusFilter}
           onChange={(event) => {

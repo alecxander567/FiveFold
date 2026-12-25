@@ -1,13 +1,17 @@
 // src/features/dashboard/DashboardLayout.tsx
 // Authenticated dashboard shell and module navigator.
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
+import Logo from '../../components/layout/Logo'
+import { useLoading } from '../../components/ui/loading-context'
 import ClientsPanel from '../clients/ClientsPanel'
 import MembersPanel from '../members/MembersPanel'
 import NotificationsPanel from '../notifications/NotificationsPanel'
 import ProjectsPanel from '../projects/ProjectsPanel'
 import RequestsPanel from '../requests/RequestsPanel'
+import { tasksApi } from '../tasks/api'
+import TasksPanel from '../tasks/TasksPanel'
 import OverviewPanel from './OverviewPanel'
 import { NAV_GROUPS, NAV_ITEMS, getNavItem } from './navigation'
 import type { SectionId } from './navigation'
@@ -16,7 +20,7 @@ import type { CurrentUser } from '../auth/types'
 interface DashboardLayoutProps {
   user: CurrentUser
   onExit: () => void
-  onLogout: () => void
+  onLogout: () => void | Promise<void>
 }
 
 const IMPLEMENTED_SECTIONS: SectionId[] = [
@@ -25,32 +29,53 @@ const IMPLEMENTED_SECTIONS: SectionId[] = [
   'members',
   'client-requests',
   'projects',
+  'tasks',
   'notifications',
 ]
 
 function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
+  const { runWithLoading } = useLoading()
   const [active, setActive] = useState<SectionId>('overview')
   const [view, setView] = useState<SectionId>('overview')
+  const [taskUnseenCount, setTaskUnseenCount] = useState(0)
   const activeItem = getNavItem(view)
   const isApproved = user.role === 'admin' || user.profile?.approval_status === 'approved'
+
+  const refreshTaskUnseen = useCallback(() => {
+    tasksApi
+      .getUnseenCount()
+      .then((result) => setTaskUnseenCount(result.count))
+      .catch(() => {
+        // The badge is optional; keep the last known count.
+      })
+  }, [])
+
+  useEffect(() => {
+    refreshTaskUnseen()
+  }, [refreshTaskUnseen])
+
+  async function handleSignOut() {
+    try {
+      await runWithLoading(async () => {
+        await onLogout()
+      }, 'Signing out…')
+    } catch {
+      // The session may already be gone; the app clears local state anyway.
+    }
+  }
 
   function handleNavigate(section: SectionId) {
     // Highlight every menu entry, but only implemented modules change the view.
     setActive(section)
     if (IMPLEMENTED_SECTIONS.includes(section)) setView(section)
+    if (section === 'tasks') refreshTaskUnseen()
   }
 
   const header = (
     <header className="border-b border-border bg-light">
       <div className="container-custom flex flex-wrap items-center justify-between gap-4 py-4">
-        <div className="flex items-baseline gap-3">
-          <button
-            type="button"
-            onClick={onExit}
-            className="text-2xl font-extrabold tracking-[-0.07em]"
-          >
-            fivefold.
-          </button>
+        <div className="flex items-center gap-3">
+          <Logo onClick={onExit} />
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-secondary">
             Team dashboard
           </span>
@@ -69,7 +94,7 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
           </button>
           <button
             type="button"
-            onClick={onLogout}
+            onClick={() => void handleSignOut()}
             className="font-semibold underline underline-offset-4"
           >
             Sign out
@@ -94,7 +119,11 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
               <button type="button" onClick={onExit} className="btn-primary">
                 Back to site
               </button>
-              <button type="button" onClick={onLogout} className="btn-secondary">
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="btn-secondary"
+              >
                 Sign out
               </button>
             </div>
@@ -132,6 +161,11 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
                     >
                       <Icon size={17} />
                       {item.label}
+                      {item.id === 'tasks' && taskUnseenCount > 0 && (
+                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {taskUnseenCount}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -152,6 +186,14 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
           {view === 'members' && <MembersPanel user={user} />}
           {view === 'client-requests' && <RequestsPanel user={user} />}
           {view === 'projects' && <ProjectsPanel user={user} />}
+          {view === 'tasks' && (
+            <TasksPanel
+              user={user}
+              unseenCount={taskUnseenCount}
+              onUnseenCountChange={setTaskUnseenCount}
+              onRefreshUnseen={refreshTaskUnseen}
+            />
+          )}
           {view === 'notifications' && <NotificationsPanel />}
         </section>
       </div>

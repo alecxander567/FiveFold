@@ -161,6 +161,12 @@ export interface NotificationItem {
   created_at: string
 }
 
+export interface NotificationPreference {
+  event_type: string
+  in_app_enabled: boolean
+  email_enabled: boolean
+}
+
 export interface LinkCreatePayload {
   client?: string | null
   template?: string

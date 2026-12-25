@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/v1/", include("apps.clients.api.urls")),
     path("api/v1/", include("apps.client_requests.api.urls")),
     path("api/v1/", include("apps.projects.api.urls")),
+    path("api/v1/", include("apps.tasks.api.urls")),
     path("api/v1/", include("apps.notifications.api.urls")),
     path("health/", health_check, name="health"),
     path("health/ready/", readiness_check, name="health-ready"),
