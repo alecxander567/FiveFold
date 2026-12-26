@@ -218,8 +218,8 @@ function InquiryForm() {
 export default function Contact() {
   return (
     <main className="contact-page min-h-screen pb-16 pt-28 lg:pt-32">
-      <div className="container-custom grid items-center gap-10 xl:grid-cols-[1.23fr_1fr] 2xl:gap-14">
-        <div className="grid items-center gap-6 md:grid-cols-[1.37fr_1fr]">
+      <div className="container-custom grid items-start gap-10 xl:grid-cols-[1.23fr_1fr] 2xl:gap-14">
+        <div className="grid items-center gap-6 md:grid-cols-[1.37fr_1fr] xl:items-start">
           <div>
             <p className="section-label mb-7 text-[#805c3b]">Get in touch</p>
             <h1 className="text-[clamp(3rem,4.4vw,4.5rem)] font-bold leading-[1.1] tracking-[-0.055em]">

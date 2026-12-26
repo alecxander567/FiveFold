@@ -11,7 +11,7 @@ export const navLinks = [
 
 // Replace these URLs with FiveFold's official social media profiles.
 export const socialLinks = [
-  { name: 'GitHub', href: 'https://github.com', label: 'GH' },
+  { name: 'GitHub', href: 'https://github.com/FiveFold-Software-Development', label: 'GH' },
   { name: 'Facebook', href: 'https://facebook.com', label: 'f' },
   { name: 'Instagram', href: 'https://instagram.com', label: 'IG' },
   { name: 'LinkedIn', href: 'https://linkedin.com', label: 'in' },
