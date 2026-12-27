@@ -6,6 +6,7 @@ import type { FormEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
 import Modal from '../../components/ui/Modal'
+import { useAlert } from '../../components/ui/alert-context'
 import { useLoading } from '../../components/ui/loading-context'
 import { authApi } from './api'
 import type { CurrentUser } from './types'
@@ -57,6 +58,7 @@ type ResetStep = 'request' | 'verify'
 
 function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const { runWithLoading } = useLoading()
+  const { showAlert } = useAlert()
   const [mode, setMode] = useState<Mode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -65,20 +67,21 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   const [lastName, setLastName] = useState('')
   const [resetStep, setResetStep] = useState<ResetStep>('request')
   const [resetCode, setResetCode] = useState('')
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
-    setError('')
     try {
       onAuthenticated(
         await runWithLoading(() => authApi.login(email, password), 'Signing you in…'),
       )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not sign in',
+        message: err instanceof Error ? err.message : 'Could not sign in.',
+      })
     } finally {
       setBusy(false)
     }
@@ -87,12 +90,14 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   async function handleRegister(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password !== confirmPassword) {
-      setError('Passwords do not match.')
+      showAlert({
+        tone: 'error',
+        title: 'Passwords do not match',
+        message: 'Enter the same password in both password fields.',
+      })
       return
     }
     setBusy(true)
-    setError('')
-    setNotice('')
     try {
       await runWithLoading(
         () =>
@@ -104,12 +109,20 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           }),
         'Creating your account…',
       )
-      setNotice('Account created. An Administrator must approve it before you can use the workspace.')
       setMode('login')
       setPassword('')
       setConfirmPassword('')
+      showAlert({
+        tone: 'success',
+        title: 'Account created',
+        message: 'An Administrator must approve your account before you can use the workspace.',
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the account.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not create account',
+        message: err instanceof Error ? err.message : 'Could not create the account.',
+      })
     } finally {
       setBusy(false)
     }
@@ -118,20 +131,22 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   async function handleRequestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
-    setError('')
-    setNotice('')
     try {
       const response = await runWithLoading(
         () => authApi.requestPasswordReset(email),
         'Sending reset code…',
       )
-      setNotice(response.message)
       setResetCode('')
       setPassword('')
       setConfirmPassword('')
       setResetStep('verify')
+      showAlert({ tone: 'success', title: 'Reset code sent', message: response.message })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send the reset code.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not send reset code',
+        message: err instanceof Error ? err.message : 'Could not send the reset code.',
+      })
     } finally {
       setBusy(false)
     }
@@ -140,12 +155,14 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
   async function handleResetPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password !== confirmPassword) {
-      setError('Passwords do not match.')
+      showAlert({
+        tone: 'error',
+        title: 'Passwords do not match',
+        message: 'Enter the same password in both password fields.',
+      })
       return
     }
     setBusy(true)
-    setError('')
-    setNotice('')
     try {
       await runWithLoading(
         () =>
@@ -162,9 +179,17 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
       setResetCode('')
       setPassword('')
       setConfirmPassword('')
-      setNotice('Your password has been reset. Sign in with your new password.')
+      showAlert({
+        tone: 'success',
+        title: 'Password reset',
+        message: 'Your password has been reset. Sign in with your new password.',
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reset the password.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not reset password',
+        message: err instanceof Error ? err.message : 'Could not reset the password.',
+      })
     } finally {
       setBusy(false)
     }
@@ -172,8 +197,6 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
 
   function switchMode(nextMode: Mode) {
     setMode(nextMode)
-    setError('')
-    setNotice('')
     setResetStep('request')
     setResetCode('')
     setPassword('')
@@ -215,9 +238,6 @@ function AuthModal({ onClose, onAuthenticated }: AuthModalProps) {
           </button>
         </div>
       )}
-
-      {notice && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-      {error && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {mode === 'login' && (
         <form onSubmit={handleLogin} className="mt-4 space-y-3">

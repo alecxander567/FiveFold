@@ -96,8 +96,8 @@ function AppContent() {
       // The session may already be gone; clear local state regardless.
     }
     setUser(null)
-    setWorkspaceUrl(false)
     setDashboardOpen(false)
+    window.location.replace('/')
   }
 
   if (booting) return null
@@ -107,8 +107,8 @@ function AppContent() {
       <DashboardLayout
         user={user}
         onExit={() => {
-          setWorkspaceUrl(false)
           setDashboardOpen(false)
+          window.location.replace('/')
         }}
         onLogout={handleLogout}
       />
