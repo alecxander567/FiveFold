@@ -23,6 +23,7 @@ import type { CurrentUser } from '../auth/types'
 
 interface RequestsPanelProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 type ActionPanel = 'none' | 'clarify' | 'decline' | 'accept' | 'convert'
@@ -52,7 +53,7 @@ function clientLabel(client: ClientSummary) {
   return `${client.organization_name || client.name}${client.primary_email ? ` · ${client.primary_email}` : ''}`
 }
 
-function RequestsPanel({ user }: RequestsPanelProps) {
+function RequestsPanel({ user, onReady }: RequestsPanelProps) {
   const canManage = user.role === 'admin' || user.role === 'co_admin'
 
   const [submissions, setSubmissions] = useState<SubmissionSummary[]>([])
@@ -109,10 +110,13 @@ function RequestsPanel({ user }: RequestsPanelProps) {
         if (!active) return
         setError(err instanceof Error ? err.message : 'Could not load submissions.')
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [statusFilter, debouncedSearch, page, reloadToken])
+  }, [statusFilter, debouncedSearch, page, reloadToken, onReady])
 
   useEffect(() => {
     if (!selectedId) return

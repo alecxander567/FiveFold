@@ -12,12 +12,13 @@ import type { CurrentUser } from '../auth/types'
 
 interface MemberDirectoryProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 const actionClass =
   'rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-bold transition-colors hover:border-gold hover:text-gold disabled:opacity-50'
 
-function MemberDirectory({ user }: MemberDirectoryProps) {
+function MemberDirectory({ user, onReady }: MemberDirectoryProps) {
   const confirm = useConfirm()
   const { runWithLoading } = useLoading()
   const canManage = user.role === 'admin' || user.role === 'co_admin'
@@ -54,10 +55,13 @@ function MemberDirectory({ user }: MemberDirectoryProps) {
         if (!active) return
         setError(err instanceof Error ? err.message : 'Could not load members.')
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [debouncedSearch, approvalFilter, page, reloadToken])
+  }, [debouncedSearch, approvalFilter, page, reloadToken, onReady])
 
   async function run(id: string, action: () => Promise<unknown>, message = 'Working…') {
     setBusyId(id)

@@ -1,0 +1,103 @@
+"""API URLs for the finance domain (mounted under /api/v1/)."""
+
+from django.urls import path
+
+from apps.finance.api.views.finance import (
+    AllocationApproveView,
+    AllocationCancelView,
+    AllocationDetailView,
+    AllocationListCreateView,
+    AllocationMarkPaidView,
+    ExpenseApproveView,
+    ExpenseCategoryDetailView,
+    ExpenseCategoryListCreateView,
+    ExpenseDetailView,
+    ExpenseListCreateView,
+    ExpenseRejectView,
+    ExpenseVoidView,
+    FinanceProjectBudgetView,
+    FinanceProjectSummaryView,
+    PaymentDetailView,
+    PaymentListCreateView,
+    PaymentStatusView,
+)
+
+urlpatterns = [
+    path(
+        "finance/projects/<uuid:project_pk>/summary/",
+        FinanceProjectSummaryView.as_view(),
+        name="finance-project-summary",
+    ),
+    path(
+        "finance/projects/<uuid:project_pk>/budget/",
+        FinanceProjectBudgetView.as_view(),
+        name="finance-project-budget",
+    ),
+    path(
+        "finance/expense-categories/",
+        ExpenseCategoryListCreateView.as_view(),
+        name="finance-expense-category-list-create",
+    ),
+    path(
+        "finance/expense-categories/<uuid:pk>/",
+        ExpenseCategoryDetailView.as_view(),
+        name="finance-expense-category-detail",
+    ),
+    path("finance/expenses/", ExpenseListCreateView.as_view(), name="finance-expense-list-create"),
+    path(
+        "finance/expenses/<uuid:pk>/",
+        ExpenseDetailView.as_view(),
+        name="finance-expense-detail",
+    ),
+    path(
+        "finance/expenses/<uuid:pk>/approve/",
+        ExpenseApproveView.as_view(),
+        name="finance-expense-approve",
+    ),
+    path(
+        "finance/expenses/<uuid:pk>/reject/",
+        ExpenseRejectView.as_view(),
+        name="finance-expense-reject",
+    ),
+    path(
+        "finance/expenses/<uuid:pk>/void/",
+        ExpenseVoidView.as_view(),
+        name="finance-expense-void",
+    ),
+    path("finance/payments/", PaymentListCreateView.as_view(), name="finance-payment-list-create"),
+    path(
+        "finance/payments/<uuid:pk>/",
+        PaymentDetailView.as_view(),
+        name="finance-payment-detail",
+    ),
+    path(
+        "finance/payments/<uuid:pk>/status/",
+        PaymentStatusView.as_view(),
+        name="finance-payment-status",
+    ),
+    path(
+        "finance/allocations/",
+        AllocationListCreateView.as_view(),
+        name="finance-allocation-list-create",
+    ),
+    path(
+        "finance/allocations/<uuid:pk>/",
+        AllocationDetailView.as_view(),
+        name="finance-allocation-detail",
+    ),
+    path(
+        "finance/allocations/<uuid:pk>/approve/",
+        AllocationApproveView.as_view(),
+        name="finance-allocation-approve",
+    ),
+    path(
+        "finance/allocations/<uuid:pk>/mark-paid/",
+        AllocationMarkPaidView.as_view(),
+        name="finance-allocation-mark-paid",
+    ),
+    path(
+        "finance/allocations/<uuid:pk>/cancel/",
+        AllocationCancelView.as_view(),
+        name="finance-allocation-cancel",
+    ),
+]

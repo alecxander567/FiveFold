@@ -9,6 +9,7 @@ import type { CurrentUser } from '../auth/types'
 
 interface OverviewPanelProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 interface Counts {
@@ -85,7 +86,7 @@ function AnalyticsCard({ title, subtitle, className = '', children }: AnalyticsC
   )
 }
 
-function OverviewPanel({ user }: OverviewPanelProps) {
+function OverviewPanel({ user, onReady }: OverviewPanelProps) {
   const [counts, setCounts] = useState<Counts>({ clients: null, members: null })
 
   useEffect(() => {
@@ -97,10 +98,13 @@ function OverviewPanel({ user }: OverviewPanelProps) {
       .catch(() => {
         // Counts are optional; the rest of the dashboard still works.
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [])
+  }, [onReady])
 
   const displayName = user.profile?.display_name || user.full_name || user.email
 

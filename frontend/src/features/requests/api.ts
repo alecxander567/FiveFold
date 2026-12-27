@@ -53,6 +53,14 @@ export const requestsApi = {
   getSubmission: (id: string) =>
     request<SubmissionDetail>(`/client-requests/submissions/${id}/`),
 
+  getUnseenSubmissions: () =>
+    request<{ count: number }>('/client-requests/submissions/unseen/'),
+
+  markSubmissionsSeen: () =>
+    request<{ updated: number }>('/client-requests/submissions/mark-seen/', {
+      method: 'POST',
+    }),
+
   startReview: (id: string) =>
     request<SubmissionDetail>(`/client-requests/submissions/${id}/reviewing/`, {
       method: 'POST',

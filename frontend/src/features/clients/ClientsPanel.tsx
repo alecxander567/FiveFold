@@ -15,6 +15,7 @@ import type { CurrentUser } from '../auth/types'
 
 interface ClientsPanelProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 const statusClasses: Record<string, string> = {
@@ -24,7 +25,7 @@ const statusClasses: Record<string, string> = {
   archived: 'bg-stone-300 text-stone-700',
 }
 
-function ClientsPanel({ user }: ClientsPanelProps) {
+function ClientsPanel({ user, onReady }: ClientsPanelProps) {
   const [clients, setClients] = useState<ClientSummary[]>([])
   const [total, setTotal] = useState(0)
   const [hasNext, setHasNext] = useState(false)
@@ -63,10 +64,13 @@ function ClientsPanel({ user }: ClientsPanelProps) {
         if (!active) return
         setError(err instanceof Error ? err.message : 'Could not load clients.')
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [debouncedSearch, statusFilter, serviceFilter, page, reloadToken])
+  }, [debouncedSearch, statusFilter, serviceFilter, page, reloadToken, onReady])
 
   useEffect(() => {
     if (!selectedId) return

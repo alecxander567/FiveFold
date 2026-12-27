@@ -27,6 +27,7 @@ interface TasksPanelProps {
   unseenCount: number
   onUnseenCountChange: (count: number) => void
   onRefreshUnseen: () => void
+  onReady?: () => void
 }
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -95,6 +96,7 @@ function TasksPanel({
   unseenCount,
   onUnseenCountChange,
   onRefreshUnseen,
+  onReady,
 }: TasksPanelProps) {
   const isAdmin = user.role === 'admin' || user.role === 'co_admin'
   const { runWithLoading } = useLoading()
@@ -202,10 +204,13 @@ function TasksPanel({
       .catch(() => {
         // Options are optional; task lists still load without them.
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [])
+  }, [onReady])
 
   useEffect(() => {
     if (!selectedId) return

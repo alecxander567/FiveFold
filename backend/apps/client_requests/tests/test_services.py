@@ -506,6 +506,35 @@ def test_accept_with_unknown_client_fails(admin_user):
     assert submission.status == Submission.Status.NEW
 
 
+def test_unseen_submission_count_and_mark_seen(api_client, admin_user, member_user):
+    from apps.client_requests.services.submission_seen_service import (
+        get_unseen_submission_count,
+        mark_submissions_seen,
+    )
+
+    _website_submission()
+    assert get_unseen_submission_count(user=member_user) == 1
+
+    api_client.force_authenticate(user=member_user)
+    unseen = api_client.get("/api/v1/client-requests/submissions/unseen/")
+    assert unseen.status_code == 200
+    assert unseen.json()["count"] == 1
+
+    seen = api_client.post("/api/v1/client-requests/submissions/mark-seen/")
+    assert seen.status_code == 200
+    assert seen.json()["updated"] == 1
+    assert api_client.get("/api/v1/client-requests/submissions/unseen/").json()["count"] == 0
+    assert get_unseen_submission_count(user=member_user) == 0
+
+    _website_submission()
+    assert get_unseen_submission_count(user=member_user) == 1
+    assert mark_submissions_seen(user=member_user) == 1
+    assert get_unseen_submission_count(user=member_user) == 0
+
+    # Seen state is per member: the admin has not opened the list yet.
+    assert get_unseen_submission_count(user=admin_user) == 2
+
+
 def test_answer_rows_snapshot_question_labels(admin_user):
     template = RequestTemplate.objects.create(
         name="Snapshot",

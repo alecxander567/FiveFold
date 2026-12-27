@@ -1,14 +1,17 @@
 // src/features/dashboard/DashboardLayout.tsx
 // Authenticated dashboard shell and module navigator.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import Logo from '../../components/layout/Logo'
 import { useLoading } from '../../components/ui/loading-context'
 import ClientsPanel from '../clients/ClientsPanel'
+import FinancePanel from '../finance/FinancePanel'
 import MembersPanel from '../members/MembersPanel'
 import NotificationsPanel from '../notifications/NotificationsPanel'
+import PortfolioPanel from '../portfolio/PortfolioPanel'
 import ProjectsPanel from '../projects/ProjectsPanel'
+import { notificationsApi, requestsApi } from '../requests/api'
 import RequestsPanel from '../requests/RequestsPanel'
 import { tasksApi } from '../tasks/api'
 import TasksPanel from '../tasks/TasksPanel'
@@ -30,7 +33,9 @@ const IMPLEMENTED_SECTIONS: SectionId[] = [
   'client-requests',
   'projects',
   'tasks',
+  'finance',
   'notifications',
+  'portfolio',
 ]
 
 function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
@@ -38,6 +43,9 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
   const [active, setActive] = useState<SectionId>('overview')
   const [view, setView] = useState<SectionId>('overview')
   const [taskUnseenCount, setTaskUnseenCount] = useState(0)
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0)
+  const [newSubmissionCount, setNewSubmissionCount] = useState(0)
+  const pendingSectionReadyRef = useRef<(() => void) | null>(null)
   const activeItem = getNavItem(view)
   const isApproved = user.role === 'admin' || user.profile?.approval_status === 'approved'
 
@@ -50,9 +58,37 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
       })
   }, [])
 
+  const refreshNotificationUnread = useCallback(() => {
+    notificationsApi
+      .list({ unread: true })
+      .then((result) => setNotificationUnreadCount(result.count))
+      .catch(() => {
+        // The badge is optional; keep the last known count.
+      })
+  }, [])
+
+  const refreshNewSubmissions = useCallback(() => {
+    requestsApi
+      .getUnseenSubmissions()
+      .then((result) => setNewSubmissionCount(result.count))
+      .catch(() => {
+        // The badge is optional; keep the last known count.
+      })
+  }, [])
+
   useEffect(() => {
     refreshTaskUnseen()
-  }, [refreshTaskUnseen])
+    refreshNotificationUnread()
+    refreshNewSubmissions()
+  }, [refreshTaskUnseen, refreshNotificationUnread, refreshNewSubmissions])
+
+  const resolveSectionReady = useCallback(() => {
+    const resolve = pendingSectionReadyRef.current
+    if (resolve) {
+      pendingSectionReadyRef.current = null
+      resolve()
+    }
+  }, [])
 
   async function handleSignOut() {
     try {
@@ -67,8 +103,40 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
   function handleNavigate(section: SectionId) {
     // Highlight every menu entry, but only implemented modules change the view.
     setActive(section)
-    if (IMPLEMENTED_SECTIONS.includes(section)) setView(section)
+    if (section === 'client-requests') {
+      setNewSubmissionCount(0)
+      requestsApi.markSubmissionsSeen().catch(() => {
+        // The badge stays cleared for this session even if the request fails.
+      })
+    }
+    if (!IMPLEMENTED_SECTIONS.includes(section) || section === view) {
+      if (section === 'tasks') refreshTaskUnseen()
+      if (section === 'notifications') refreshNotificationUnread()
+      return
+    }
+    if (pendingSectionReadyRef.current) {
+      const previousResolve = pendingSectionReadyRef.current
+      pendingSectionReadyRef.current = null
+      previousResolve()
+    }
+    let timeoutId = 0
+    const loading = new Promise<void>((resolve) => {
+      timeoutId = window.setTimeout(() => {
+        if (pendingSectionReadyRef.current) {
+          const latestResolve = pendingSectionReadyRef.current
+          pendingSectionReadyRef.current = null
+          latestResolve()
+        }
+      }, 10000)
+      pendingSectionReadyRef.current = () => {
+        window.clearTimeout(timeoutId)
+        resolve()
+      }
+    })
+    setView(section)
+    void runWithLoading(() => loading, `Loading ${getNavItem(section).label}…`)
     if (section === 'tasks') refreshTaskUnseen()
+    if (section === 'notifications') refreshNotificationUnread()
   }
 
   const header = (
@@ -166,6 +234,16 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
                           {taskUnseenCount}
                         </span>
                       )}
+                      {item.id === 'notifications' && notificationUnreadCount > 0 && (
+                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {notificationUnreadCount}
+                        </span>
+                      )}
+                      {item.id === 'client-requests' && newSubmissionCount > 0 && (
+                        <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {newSubmissionCount}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -181,20 +259,32 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
             <p className="mt-1 text-sm text-secondary">{activeItem.description}</p>
           </div>
 
-          {view === 'overview' && <OverviewPanel user={user} />}
-          {view === 'clients' && <ClientsPanel user={user} />}
-          {view === 'members' && <MembersPanel user={user} />}
-          {view === 'client-requests' && <RequestsPanel user={user} />}
-          {view === 'projects' && <ProjectsPanel user={user} />}
+          {view === 'overview' && <OverviewPanel user={user} onReady={resolveSectionReady} />}
+          {view === 'clients' && <ClientsPanel user={user} onReady={resolveSectionReady} />}
+          {view === 'members' && <MembersPanel user={user} onReady={resolveSectionReady} />}
+          {view === 'client-requests' && (
+            <RequestsPanel user={user} onReady={resolveSectionReady} />
+          )}
+          {view === 'projects' && <ProjectsPanel user={user} onReady={resolveSectionReady} />}
           {view === 'tasks' && (
             <TasksPanel
               user={user}
               unseenCount={taskUnseenCount}
               onUnseenCountChange={setTaskUnseenCount}
               onRefreshUnseen={refreshTaskUnseen}
+              onReady={resolveSectionReady}
             />
           )}
-          {view === 'notifications' && <NotificationsPanel />}
+          {view === 'finance' && <FinancePanel user={user} onReady={resolveSectionReady} />}
+          {view === 'portfolio' && (
+            <PortfolioPanel user={user} onReady={resolveSectionReady} />
+          )}
+          {view === 'notifications' && (
+            <NotificationsPanel
+              onReadStateChange={refreshNotificationUnread}
+              onReady={resolveSectionReady}
+            />
+          )}
         </section>
       </div>
     </main>

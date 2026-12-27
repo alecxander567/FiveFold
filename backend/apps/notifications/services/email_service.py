@@ -11,13 +11,13 @@ from datetime import timedelta
 from typing import Any
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives, send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.notifications.models import EmailDelivery
 from apps.notifications.services import brevo_email_adapter
-from apps.notifications.services.email_templates import render_email
+from apps.notifications.services.email_templates import render_email, render_email_html
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,32 @@ def queue_email(
     return delivery
 
 
+def _send_local_email(
+    *,
+    subject: str,
+    body: str,
+    recipient_email: str,
+    html_body: str | None,
+) -> None:
+    if html_body:
+        message = EmailMultiAlternatives(
+            subject,
+            body,
+            settings.DEFAULT_FROM_EMAIL,
+            [recipient_email],
+        )
+        message.attach_alternative(html_body, "text/html")
+        message.send(fail_silently=False)
+        return
+    send_mail(
+        subject,
+        body,
+        settings.DEFAULT_FROM_EMAIL,
+        [recipient_email],
+        fail_silently=False,
+    )
+
+
 def deliver_email(delivery_id: object) -> EmailDelivery | None:
     """Send one queued delivery and record the outcome.
 
@@ -68,20 +94,22 @@ def deliver_email(delivery_id: object) -> EmailDelivery | None:
         locked.save(update_fields=["status", "attempt_count", "updated_at"])
 
     try:
-        subject, body = render_email(locked.template_key, locked.context_json or {})
+        context = locked.context_json or {}
+        subject, body = render_email(locked.template_key, context)
+        html_body = render_email_html(locked.template_key, context)
         if (getattr(settings, "BREVO_API_KEY", "") or "").strip():
             brevo_email_adapter.send_email(
                 recipient_email=locked.recipient_email,
                 subject=subject,
                 body=body,
+                html_body=html_body,
             )
         else:
-            send_mail(
-                subject,
-                body,
-                settings.DEFAULT_FROM_EMAIL,
-                [locked.recipient_email],
-                fail_silently=False,
+            _send_local_email(
+                subject=subject,
+                body=body,
+                recipient_email=locked.recipient_email,
+                html_body=html_body,
             )
     except Exception as exc:  # noqa: BLE001 - keep business commits intact
         delay = min(RETRY_BASE_SECONDS * locked.attempt_count, MAX_RETRY_SECONDS)

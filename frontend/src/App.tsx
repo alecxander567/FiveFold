@@ -7,6 +7,7 @@ import Navbar from './components/layout/Navbar'
 import ConfirmDialogProvider from './components/ui/ConfirmDialogProvider'
 import AlertDialogProvider from './components/ui/AlertDialogProvider'
 import LoadingDialogProvider from './components/ui/LoadingDialogProvider'
+import { useLoading } from './components/ui/loading-context'
 import AuthModal from './features/auth/AuthModal'
 import { authApi } from './features/auth/api'
 import type { CurrentUser } from './features/auth/types'
@@ -21,34 +22,70 @@ import { isAbout, isContact } from './navigation'
 const requestToken = window.location.pathname.match(/^\/request\/([^/]+)\/?$/)?.[1] ?? null
 const decodedRequestToken = requestToken ? decodeURIComponent(requestToken) : null
 
-function App() {
+function hasWorkspaceIntent(): boolean {
+  const url = new URL(window.location.href)
+  return url.searchParams.get('workspace') === '1' || url.hash === '#workspace'
+}
+
+function setWorkspaceUrl(open: boolean) {
+  const url = new URL(window.location.href)
+  if (open) {
+    url.searchParams.set('workspace', '1')
+    url.hash = ''
+  } else {
+    url.searchParams.delete('workspace')
+  }
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+}
+
+const workspaceRequested = hasWorkspaceIntent()
+
+function AppContent() {
+  const { runWithLoading } = useLoading()
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
+  const [booting, setBooting] = useState(workspaceRequested)
 
   useEffect(() => {
     let active = true
-    authApi
-      .getCurrentUser()
-      .then((current) => {
-        if (active) setUser(current)
-      })
-      .catch(() => {
-        if (active) setUser(null)
-      })
+    const loadCurrentUser = async () => {
+      try {
+        const current = await authApi.getCurrentUser()
+        if (!active) return
+        setUser(current)
+        if (workspaceRequested) setDashboardOpen(true)
+      } catch {
+        if (!active) return
+        setUser(null)
+        if (workspaceRequested) setAuthOpen(true)
+      } finally {
+        if (active) setBooting(false)
+      }
+    }
+    if (workspaceRequested) {
+      void runWithLoading(loadCurrentUser, 'Loading workspace…').catch(() => undefined)
+    } else {
+      void loadCurrentUser()
+    }
     return () => {
       active = false
     }
-  }, [])
+  }, [runWithLoading])
 
   function handleWorkspaceClick() {
-    if (user) setDashboardOpen(true)
-    else setAuthOpen(true)
+    if (user) {
+      setWorkspaceUrl(true)
+      setDashboardOpen(true)
+    } else {
+      setAuthOpen(true)
+    }
   }
 
   function handleAuthenticated(current: CurrentUser) {
     setUser(current)
     setAuthOpen(false)
+    setWorkspaceUrl(true)
     setDashboardOpen(true)
   }
 
@@ -59,42 +96,52 @@ function App() {
       // The session may already be gone; clear local state regardless.
     }
     setUser(null)
+    setWorkspaceUrl(false)
     setDashboardOpen(false)
   }
 
-  const content =
-    dashboardOpen && user ? (
+  if (booting) return null
+
+  if (dashboardOpen && user) {
+    return (
       <DashboardLayout
         user={user}
-        onExit={() => setDashboardOpen(false)}
+        onExit={() => {
+          setWorkspaceUrl(false)
+          setDashboardOpen(false)
+        }}
         onLogout={handleLogout}
       />
-    ) : (
-      <>
-        <Navbar onWorkspaceClick={handleWorkspaceClick} isAuthenticated={Boolean(user)} />
-        {decodedRequestToken ? (
-          <RequestLink token={decodedRequestToken} />
-        ) : isContact ? (
-          <Contact />
-        ) : isAbout ? (
-          <About />
-        ) : (
-          <Home />
-        )}
-        <Footer />
-        {authOpen && (
-          <AuthModal
-            onClose={() => setAuthOpen(false)}
-            onAuthenticated={handleAuthenticated}
-          />
-        )}
-      </>
     )
+  }
 
+  return (
+    <>
+      <Navbar onWorkspaceClick={handleWorkspaceClick} isAuthenticated={Boolean(user)} />
+      {decodedRequestToken ? (
+        <RequestLink token={decodedRequestToken} />
+      ) : isContact ? (
+        <Contact />
+      ) : isAbout ? (
+        <About />
+      ) : (
+        <Home />
+      )}
+      <Footer />
+      {authOpen && (
+        <AuthModal onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} />
+      )}
+    </>
+  )
+}
+
+function App() {
   return (
     <ConfirmDialogProvider>
       <LoadingDialogProvider>
-        <AlertDialogProvider>{content}</AlertDialogProvider>
+        <AlertDialogProvider>
+          <AppContent />
+        </AlertDialogProvider>
       </LoadingDialogProvider>
     </ConfirmDialogProvider>
   )

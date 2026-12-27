@@ -5,6 +5,11 @@ import { useEffect, useState } from 'react'
 import { notificationsApi } from '../requests/api'
 import type { NotificationItem, NotificationPreference } from '../requests/types'
 
+interface NotificationsPanelProps {
+  onReadStateChange?: () => void
+  onReady?: () => void
+}
+
 const eventLabels: Record<string, string> = {
   'task.assigned': 'Task assigned',
   'task.reassigned': 'Task reassigned',
@@ -15,7 +20,7 @@ const eventLabels: Record<string, string> = {
   'project.member_added': 'Added to project',
 }
 
-function NotificationsPanel() {
+function NotificationsPanel({ onReadStateChange, onReady }: NotificationsPanelProps) {
   const [items, setItems] = useState<NotificationItem[]>([])
   const [total, setTotal] = useState(0)
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -41,10 +46,13 @@ function NotificationsPanel() {
         if (!active) return
         setError(err instanceof Error ? err.message : 'Could not load notifications.')
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [unreadOnly, reloadToken])
+  }, [unreadOnly, reloadToken, onReady])
 
   useEffect(() => {
     let active = true
@@ -69,6 +77,7 @@ function NotificationsPanel() {
     try {
       await notificationsApi.markRead(id)
       setReloadToken((token) => token + 1)
+      onReadStateChange?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not mark the notification as read.')
     } finally {
@@ -80,6 +89,7 @@ function NotificationsPanel() {
     try {
       await notificationsApi.markAllRead()
       setReloadToken((token) => token + 1)
+      onReadStateChange?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not mark all notifications as read.')
     }

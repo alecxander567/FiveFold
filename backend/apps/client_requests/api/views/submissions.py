@@ -19,6 +19,10 @@ from apps.client_requests.selectors.form_selectors import (
     get_submission_detail_queryset,
     get_submissions_queryset,
 )
+from apps.client_requests.services.submission_seen_service import (
+    get_unseen_submission_count,
+    mark_submissions_seen,
+)
 from apps.client_requests.services.submission_service import (
     accept_submission,
     decline_submission,
@@ -79,6 +83,28 @@ class SubmissionListView(generics.ListAPIView):
             search=params.get("search") or None,
             ordering=params.get("ordering") or None,
         )
+
+
+class SubmissionUnseenCountView(APIView):
+    """Count submissions the signed-in member has not seen yet."""
+
+    permission_classes = [IsApprovedMember]
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
+    def get(self, request: Request) -> Response:
+        count = get_unseen_submission_count(user=request.user)
+        return Response({"count": count})
+
+
+class SubmissionMarkSeenView(APIView):
+    """Mark the signed-in member's current submissions as seen."""
+
+    permission_classes = [IsApprovedMember]
+
+    @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT})
+    def post(self, request: Request) -> Response:
+        updated = mark_submissions_seen(user=request.user)
+        return Response({"updated": updated})
 
 
 class SubmissionDetailView(APIView):

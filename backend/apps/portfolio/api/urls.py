@@ -1,0 +1,125 @@
+"""API URLs for the portfolio domain (mounted under /api/v1/)."""
+
+from django.urls import path
+
+from apps.portfolio.api.views.portfolio import (
+    MemberShowcaseApproveView,
+    MemberShowcaseDetailView,
+    MemberShowcaseListCreateView,
+    MemberShowcasePublishView,
+    MemberShowcaseRejectView,
+    MemberShowcaseSubmitView,
+    MemberShowcaseUnpublishView,
+    ProjectShowcaseApproveView,
+    ProjectShowcaseConsentView,
+    ProjectShowcaseDetailView,
+    ProjectShowcaseListCreateView,
+    ProjectShowcasePublishView,
+    ProjectShowcaseRejectView,
+    ProjectShowcaseSubmitView,
+    ProjectShowcaseUnpublishView,
+)
+from apps.portfolio.api.views.public import (
+    PublicMemberShowcaseDetailView,
+    PublicMemberShowcaseListView,
+    PublicProjectShowcaseDetailView,
+    PublicProjectShowcaseListView,
+)
+
+urlpatterns = [
+    path(
+        "portfolio/project-showcases/",
+        ProjectShowcaseListCreateView.as_view(),
+        name="portfolio-project-showcase-list-create",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/",
+        ProjectShowcaseDetailView.as_view(),
+        name="portfolio-project-showcase-detail",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/submit/",
+        ProjectShowcaseSubmitView.as_view(),
+        name="portfolio-project-showcase-submit",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/approve/",
+        ProjectShowcaseApproveView.as_view(),
+        name="portfolio-project-showcase-approve",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/reject/",
+        ProjectShowcaseRejectView.as_view(),
+        name="portfolio-project-showcase-reject",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/publish/",
+        ProjectShowcasePublishView.as_view(),
+        name="portfolio-project-showcase-publish",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/unpublish/",
+        ProjectShowcaseUnpublishView.as_view(),
+        name="portfolio-project-showcase-unpublish",
+    ),
+    path(
+        "portfolio/project-showcases/<uuid:pk>/client-consent/",
+        ProjectShowcaseConsentView.as_view(),
+        name="portfolio-project-showcase-client-consent",
+    ),
+    path(
+        "portfolio/member-showcases/",
+        MemberShowcaseListCreateView.as_view(),
+        name="portfolio-member-showcase-list-create",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/",
+        MemberShowcaseDetailView.as_view(),
+        name="portfolio-member-showcase-detail",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/submit/",
+        MemberShowcaseSubmitView.as_view(),
+        name="portfolio-member-showcase-submit",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/approve/",
+        MemberShowcaseApproveView.as_view(),
+        name="portfolio-member-showcase-approve",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/reject/",
+        MemberShowcaseRejectView.as_view(),
+        name="portfolio-member-showcase-reject",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/publish/",
+        MemberShowcasePublishView.as_view(),
+        name="portfolio-member-showcase-publish",
+    ),
+    path(
+        "portfolio/member-showcases/<uuid:pk>/unpublish/",
+        MemberShowcaseUnpublishView.as_view(),
+        name="portfolio-member-showcase-unpublish",
+    ),
+    path(
+        "public/portfolio/projects/",
+        PublicProjectShowcaseListView.as_view(),
+        name="public-portfolio-project-list",
+    ),
+    path(
+        "public/portfolio/projects/<uuid:pk>/",
+        PublicProjectShowcaseDetailView.as_view(),
+        name="public-portfolio-project-detail",
+    ),
+    path(
+        "public/portfolio/members/",
+        PublicMemberShowcaseListView.as_view(),
+        name="public-portfolio-member-list",
+    ),
+    path(
+        "public/portfolio/members/<uuid:pk>/",
+        PublicMemberShowcaseDetailView.as_view(),
+        name="public-portfolio-member-detail",
+    ),
+]

@@ -16,7 +16,9 @@ from apps.client_requests.api.views.submissions import (
     SubmissionDeclineView,
     SubmissionDetailView,
     SubmissionListView,
+    SubmissionMarkSeenView,
     SubmissionStartReviewView,
+    SubmissionUnseenCountView,
 )
 from apps.client_requests.api.views.templates import (
     TemplateDetailView,
@@ -54,6 +56,16 @@ urlpatterns = [
         "client-requests/submissions/",
         SubmissionListView.as_view(),
         name="client-request-submission-list",
+    ),
+    path(
+        "client-requests/submissions/unseen/",
+        SubmissionUnseenCountView.as_view(),
+        name="client-request-submission-unseen-count",
+    ),
+    path(
+        "client-requests/submissions/mark-seen/",
+        SubmissionMarkSeenView.as_view(),
+        name="client-request-submission-mark-seen",
     ),
     path(
         "client-requests/submissions/<uuid:pk>/",

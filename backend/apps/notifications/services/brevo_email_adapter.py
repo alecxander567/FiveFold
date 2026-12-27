@@ -26,8 +26,14 @@ def _sender() -> dict[str, str]:
     return {"email": sender_email, "name": sender_name}
 
 
-def send_email(*, recipient_email: str, subject: str, body: str) -> None:
-    """Send one plain-text email through the Brevo API."""
+def send_email(
+    *,
+    recipient_email: str,
+    subject: str,
+    body: str,
+    html_body: str | None = None,
+) -> None:
+    """Send one email through the Brevo API (plain text, HTML, or both)."""
     api_key = (getattr(settings, "BREVO_API_KEY", "") or "").strip()
     if not api_key:
         raise BrevoEmailError("Brevo API key is not configured.")
@@ -38,6 +44,8 @@ def send_email(*, recipient_email: str, subject: str, body: str) -> None:
         "subject": subject,
         "textContent": body,
     }
+    if html_body:
+        payload["htmlContent"] = html_body
     request = urllib.request.Request(
         settings.BREVO_API_URL,
         data=json.dumps(payload).encode("utf-8"),

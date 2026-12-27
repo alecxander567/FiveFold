@@ -9,11 +9,12 @@ import type { CurrentUser } from '../auth/types'
 
 interface MembersPanelProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 type Tab = 'directory' | 'invitations' | 'join-requests'
 
-function MembersPanel({ user }: MembersPanelProps) {
+function MembersPanel({ user, onReady }: MembersPanelProps) {
   const canManage = user.role === 'admin' || user.role === 'co_admin'
   const [tab, setTab] = useState<Tab>('directory')
 
@@ -40,7 +41,7 @@ function MembersPanel({ user }: MembersPanelProps) {
         ))}
       </div>
 
-      {tab === 'directory' && <MemberDirectory user={user} />}
+      {tab === 'directory' && <MemberDirectory user={user} onReady={onReady} />}
       {tab === 'invitations' && canManage && <InvitationsPanel />}
       {tab === 'join-requests' && <JoinRequestsPanel user={user} />}
     </div>

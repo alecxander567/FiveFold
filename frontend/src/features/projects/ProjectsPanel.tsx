@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import Modal from '../../components/ui/Modal'
 import SearchInput from '../../components/ui/SearchInput'
+import { useAlert } from '../../components/ui/alert-context'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { clientsApi } from '../clients/api'
 import type { ClientSummary } from '../clients/types'
@@ -21,6 +22,7 @@ import type { CurrentUser } from '../auth/types'
 
 interface ProjectsPanelProps {
   user: CurrentUser
+  onReady?: () => void
 }
 
 const statusLabels: Record<ProjectStatus, string> = {
@@ -48,7 +50,8 @@ const statusClasses: Record<ProjectStatus, string> = {
 const inputClass =
   'mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-gold'
 
-function ProjectsPanel({ user }: ProjectsPanelProps) {
+function ProjectsPanel({ user, onReady }: ProjectsPanelProps) {
+  const { showAlert } = useAlert()
   const canManage = user.role === 'admin' || user.role === 'co_admin'
 
   const [projects, setProjects] = useState<ProjectSummary[]>([])
@@ -64,7 +67,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selected, setSelected] = useState<ProjectDetail | null>(null)
-  const [detailError, setDetailError] = useState('')
   const [detailBusy, setDetailBusy] = useState(false)
   const [statusValue, setStatusValue] = useState<ProjectStatus>('draft')
   const [milestoneTitle, setMilestoneTitle] = useState('')
@@ -73,7 +75,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   const [createOpen, setCreateOpen] = useState(false)
   const [clients, setClients] = useState<ClientSummary[]>([])
   const [team, setTeam] = useState<TeamMember[]>([])
-  const [createError, setCreateError] = useState('')
   const [createBusy, setCreateBusy] = useState(false)
   const [form, setForm] = useState({
     client: '',
@@ -102,10 +103,13 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
         if (!active) return
         setError(err instanceof Error ? err.message : 'Could not load projects.')
       })
+      .finally(() => {
+        if (active) onReady?.()
+      })
     return () => {
       active = false
     }
-  }, [statusFilter, debouncedSearch, page, reloadToken])
+  }, [statusFilter, debouncedSearch, page, reloadToken, onReady])
 
   useEffect(() => {
     if (!selectedId) return
@@ -119,12 +123,18 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
       })
       .catch((err: unknown) => {
         if (!active) return
-        setDetailError(err instanceof Error ? err.message : 'Could not load the project.')
+        setSelectedId(null)
+        setSelected(null)
+        showAlert({
+          tone: 'error',
+          title: 'Could not open project',
+          message: err instanceof Error ? err.message : 'Could not load the project.',
+        })
       })
     return () => {
       active = false
     }
-  }, [selectedId, reloadToken])
+  }, [selectedId, reloadToken, showAlert])
 
   useEffect(() => {
     if (!createOpen || !canManage) return
@@ -150,7 +160,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   function openProject(id: string) {
     setSelectedId(id)
     setSelected(null)
-    setDetailError('')
     setMilestoneTitle('')
     setMilestoneDue('')
   }
@@ -158,13 +167,11 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   function closeProject() {
     setSelectedId(null)
     setSelected(null)
-    setDetailError('')
   }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setCreateBusy(true)
-    setCreateError('')
     try {
       const created = await projectsApi.create({
         client: form.client,
@@ -189,8 +196,17 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
       })
       reload()
       openProject(created.id)
+      showAlert({
+        tone: 'success',
+        title: 'Project created',
+        message: `Project "${created.name}" was created.`,
+      })
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Could not create the project.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not create project',
+        message: err instanceof Error ? err.message : 'Could not create the project.',
+      })
     } finally {
       setCreateBusy(false)
     }
@@ -199,13 +215,21 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   async function handleStatusChange() {
     if (!selected) return
     setDetailBusy(true)
-    setDetailError('')
     try {
       const updated = await projectsApi.changeStatus(selected.id, statusValue)
       setSelected(updated)
       reload()
+      showAlert({
+        tone: 'success',
+        title: 'Project status updated',
+        message: `Project "${updated.name}" is now ${statusLabels[updated.status]}.`,
+      })
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Could not change the status.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not change status',
+        message: err instanceof Error ? err.message : 'Could not change the status.',
+      })
     } finally {
       setDetailBusy(false)
     }
@@ -214,7 +238,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   async function handleArchive(restore: boolean) {
     if (!selected) return
     setDetailBusy(true)
-    setDetailError('')
     try {
       const updated = restore
         ? await projectsApi.restore(selected.id)
@@ -222,8 +245,19 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
       setSelected(updated)
       setStatusValue(updated.status)
       reload()
+      showAlert({
+        tone: 'success',
+        title: restore ? 'Project restored' : 'Project archived',
+        message: restore
+          ? `Project "${updated.name}" was restored to draft.`
+          : `Project "${updated.name}" was archived.`,
+      })
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Could not update the project.')
+      showAlert({
+        tone: 'error',
+        title: restore ? 'Could not restore project' : 'Could not archive project',
+        message: err instanceof Error ? err.message : 'Could not update the project.',
+      })
     } finally {
       setDetailBusy(false)
     }
@@ -232,7 +266,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
   async function handleAddMilestone() {
     if (!selected || !milestoneTitle.trim()) return
     setDetailBusy(true)
-    setDetailError('')
     try {
       await projectsApi.addMilestone(selected.id, {
         title: milestoneTitle.trim(),
@@ -241,8 +274,17 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
       setMilestoneTitle('')
       setMilestoneDue('')
       reload()
+      showAlert({
+        tone: 'success',
+        title: 'Milestone added',
+        message: 'The milestone was added to the project.',
+      })
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'Could not add the milestone.')
+      showAlert({
+        tone: 'error',
+        title: 'Could not add milestone',
+        message: err instanceof Error ? err.message : 'Could not add the milestone.',
+      })
     } finally {
       setDetailBusy(false)
     }
@@ -283,7 +325,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
             type="button"
             onClick={() => {
               setCreateOpen(true)
-              setCreateError('')
               setForm((current) => ({ ...current, project_lead: current.project_lead || user.id }))
             }}
             className="btn-primary ml-auto px-4 py-2 text-xs"
@@ -489,9 +530,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
                 />
               </label>
             </div>
-            {createError && (
-              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{createError}</p>
-            )}
             <div className="flex gap-2">
               <button
                 type="submit"
@@ -518,9 +556,6 @@ function ProjectsPanel({ user }: ProjectsPanelProps) {
             <p className="text-sm text-secondary">Loading project…</p>
           ) : (
             <div className="space-y-4 text-sm">
-              {detailError && (
-                <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{detailError}</p>
-              )}
               <div>
                 <h3 className="text-xl font-bold">{selected.name}</h3>
                 <p className="text-secondary">

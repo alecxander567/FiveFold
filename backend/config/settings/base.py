@@ -68,6 +68,8 @@ INSTALLED_APPS = [
     "apps.client_requests",
     "apps.projects",
     "apps.tasks",
+    "apps.finance",
+    "apps.portfolio",
 ]
 
 MIDDLEWARE = [
