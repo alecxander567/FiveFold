@@ -27,6 +27,8 @@ function hasWorkspaceIntent(): boolean {
   return url.searchParams.get('workspace') === '1' || url.hash === '#workspace'
 }
 
+let currentAppUrl = window.location.href
+
 function setWorkspaceUrl(open: boolean) {
   const url = new URL(window.location.href)
   if (open) {
@@ -36,6 +38,7 @@ function setWorkspaceUrl(open: boolean) {
     url.searchParams.delete('workspace')
   }
   window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  currentAppUrl = window.location.href
 }
 
 const workspaceRequested = hasWorkspaceIntent()
@@ -46,6 +49,17 @@ function AppContent() {
   const [authOpen, setAuthOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [booting, setBooting] = useState(workspaceRequested)
+
+  useEffect(() => {
+    window.history.pushState({ siteGuard: true }, '', currentAppUrl)
+    const keepCurrentPage = () => {
+      window.history.pushState({ siteGuard: true }, '', currentAppUrl)
+    }
+    window.addEventListener('popstate', keepCurrentPage)
+    return () => {
+      window.removeEventListener('popstate', keepCurrentPage)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
