@@ -1,10 +1,10 @@
-# Deployment Guide — Render (Backend, Free Tier) + Cloudflare Pages (Frontend)
+# Deployment Guide — Render (Backend, Free Tier) + Cloudflare Workers (Frontend)
 
 This guide deploys the Django backend to **Render** (free web service) with a
-**Neon PostgreSQL** database, and the React frontend to **Cloudflare Pages**
-(free). The frontend uses Cloudflare Pages Functions to proxy `/api/*` and
-`/health/*` to Render, so the browser stays on one origin. Session cookies and
-CSRF keep working without extra setup.
+**Neon PostgreSQL** database, and the React frontend to **Cloudflare Workers
+static assets** (free). The Worker proxies `/api/*` and `/health/*` to Render,
+so the browser stays on one origin. Session cookies and CSRF keep working
+without extra setup.
 
 Do not commit secrets. Set every value in the provider dashboards.
 
@@ -56,13 +56,13 @@ empty it falls back to the local `DB_ENGINE`/`DB_*` MySQL settings.
    | `DJANGO_SECRET_KEY` | a long random string (new, not your local one) |
    | `DJANGO_DEBUG` | `False` |
    | `DJANGO_ALLOWED_HOSTS` | `firvefold-backend.onrender.com` |
-   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://YOUR-SITE.pages.dev` |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://YOUR-WORKER-URL` |
    | `DATABASE_URL` | your Neon connection string (with `?sslmode=require`) |
    | `DB_CONN_MAX_AGE` | `0` (Neon closes idle connections; keep this at 0) |
    | `DEFAULT_CURRENCY` | `PHP` |
    | `DJANGO_TIME_ZONE` | `Asia/Manila` |
    | `PUBLIC_FORM_BASE_URL` | `https://firvefold-backend.onrender.com` |
-   | `FRONTEND_FORM_BASE_URL` | `https://YOUR-SITE.pages.dev` |
+   | `FRONTEND_FORM_BASE_URL` | `https://YOUR-WORKER-URL` |
    | `BREVO_API_KEY` | your Brevo API key |
    | `BREVO_SENDER_EMAIL` | your verified Brevo sender |
    | `EMAIL_FROM_NAME` | `FiveFold` |
@@ -80,8 +80,7 @@ empty it falls back to the local `DB_ENGINE`/`DB_*` MySQL settings.
    - `RENDER_EXTERNAL_HOSTNAME` is set by Render and added to `ALLOWED_HOSTS`
      automatically.
    - Leave `CORS_ALLOWED_ORIGINS` empty when you use the Cloudflare proxy. Set
-     it to `https://YOUR-SITE.pages.dev` only if the browser calls the Render
-     URL directly.
+     it to your Worker URL only if the browser calls the Render URL directly.
    - Change the environment variables and save; Render redeploys the service.
 
 5. Deploy. The build command applies migrations to Neon.
@@ -114,58 +113,59 @@ The Render free web service sleeps after inactivity. The first request may take
 30–60 seconds. The frontend shows a loading/wake page and polls `/health/`
 until the server answers, then continues automatically.
 
-## 3. Frontend on Cloudflare Pages
+## 3. Frontend on Cloudflare Workers (static assets)
 
 The frontend is a Vite React single-page app. It calls `/api/v1` and `/health/`
-on its own origin. Two Cloudflare Pages Functions forward those paths to the
-Render backend:
+on its own origin. The Worker script `frontend/worker/index.js` forwards those
+paths to the Render backend and serves the built files from `dist/` for all
+other paths. `frontend/wrangler.jsonc` enables the single-page app fallback
+(`not_found_handling: single-page-application`) and makes the Worker run first
+for `/api/*` and `/health/*`. Do **not** set `VITE_API_BASE_URL`.
 
-- `frontend/functions/api/[[path]].js`
-- `frontend/functions/health/[[path]].js`
-
-`frontend/public/_redirects` provides the single-page app fallback. Do **not**
-set `VITE_API_BASE_URL`.
+Do not use `frontend/functions/` (Pages Functions) or a `_redirects` file for
+`/* /index.html 200`. Workers static assets rejects that redirect as an
+infinite loop. Use the Wrangler setting instead.
 
 1. Push this repository to GitHub.
-2. In the Cloudflare dashboard open **Workers & Pages → Create → Pages →
-   Connect to Git**.
+2. In the Cloudflare dashboard open **Workers & Pages → Create → Workers →
+   Connect to Git** (or use your existing Worker connected to the repo).
 3. Select the repository.
 4. Build settings:
    - **Framework preset:** Vite (or None)
    - **Root directory:** `frontend`
    - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
+   - **Deploy command:** `npx wrangler deploy` (default)
 5. Environment variables (Production):
    - `NODE_VERSION` = `22` (Vite 8 needs Node 20.19+ or 22.12+)
-   - `BACKEND_URL` = `https://firvefold-backend.onrender.com` (optional; the
-     proxy functions already default to this URL)
-6. Save and deploy. Open `https://YOUR-SITE.pages.dev`.
+6. Keep the Worker name in `frontend/wrangler.jsonc` the same as your Cloudflare
+   Worker name (`fivefold` by default). `BACKEND_URL` is set in that file; you
+   can override it in the dashboard if needed.
+7. Save and deploy. Open the Worker URL from Cloudflare.
 
-7. On Render, set:
-   - `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-SITE.pages.dev`
-   - `FRONTEND_FORM_BASE_URL=https://YOUR-SITE.pages.dev`
+8. On Render, set:
+   - `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-WORKER-URL`
+   - `FRONTEND_FORM_BASE_URL=https://YOUR-WORKER-URL`
    Save, then let Render redeploy. This is required for login and all
    POST/PATCH/DELETE requests.
 
-If your Pages project also has a `*.pages.dev` preview URL, add that origin to
-`DJANGO_CSRF_TRUSTED_ORIGINS` (comma-separated) when you need to test a preview
-deployment.
+Add any preview Worker URL to `DJANGO_CSRF_TRUSTED_ORIGINS`
+(comma-separated) when you need to test a preview deployment.
 
-### Optional: direct API calls instead of the Pages proxy
+### Optional: direct API calls instead of the Worker proxy
 
 If you prefer the browser to call Render directly:
 
 1. Set `VITE_API_BASE_URL=https://firvefold-backend.onrender.com/api/v1` in
-   Cloudflare Pages.
-2. On Render set `CORS_ALLOWED_ORIGINS=https://YOUR-SITE.pages.dev`,
+   Cloudflare.
+2. On Render set `CORS_ALLOWED_ORIGINS=https://YOUR-WORKER-URL`,
    `DJANGO_SESSION_COOKIE_SAMESITE=None`, and `DJANGO_CSRF_COOKIE_SAMESITE=None`.
-3. Keep `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-SITE.pages.dev`.
+3. Keep `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-WORKER-URL`.
 
 The proxy setup above is simpler and avoids cross-site cookie rules.
 
 ## 4. Verify after deploy
 
-1. Open the Pages site. The FiveFold loading page shows, then the home page.
+1. Open the Worker site. The FiveFold loading page shows, then the home page.
 2. Sign in through the workspace (`?workspace=1`). Check the browser keeps the
    session after a page reload.
 3. Submit the public request form; the team gets notifications and email.
