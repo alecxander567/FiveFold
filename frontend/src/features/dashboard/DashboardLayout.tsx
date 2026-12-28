@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import Logo from '../../components/layout/Logo'
 import { useLoading } from '../../components/ui/loading-context'
+import AuditPanel from '../audit/AuditPanel'
 import ClientsPanel from '../clients/ClientsPanel'
 import FinancePanel from '../finance/FinancePanel'
 import MembersPanel from '../members/MembersPanel'
@@ -36,6 +37,7 @@ const IMPLEMENTED_SECTIONS: SectionId[] = [
   'finance',
   'notifications',
   'portfolio',
+  'audit',
 ]
 
 function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
@@ -48,6 +50,7 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
   const pendingSectionReadyRef = useRef<(() => void) | null>(null)
   const activeItem = getNavItem(view)
   const isApproved = user.role === 'admin' || user.profile?.approval_status === 'approved'
+  const canViewAudit = user.role === 'admin' || user.role === 'co_admin'
 
   const refreshTaskUnseen = useCallback(() => {
     tasksApi
@@ -101,6 +104,7 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
   }
 
   function handleNavigate(section: SectionId) {
+    if (section === 'audit' && !canViewAudit) return
     // Highlight every menu entry, but only implemented modules change the view.
     setActive(section)
     if (section === 'client-requests') {
@@ -213,7 +217,9 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
                 <p className="hidden px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-[0.2em] text-secondary lg:block">
                   {group}
                 </p>
-                {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                {NAV_ITEMS.filter(
+                  (item) => item.group === group && (item.id !== 'audit' || canViewAudit),
+                ).map((item) => {
                   const Icon = item.icon
                   return (
                     <button
@@ -279,6 +285,7 @@ function DashboardLayout({ user, onExit, onLogout }: DashboardLayoutProps) {
           {view === 'portfolio' && (
             <PortfolioPanel user={user} onReady={resolveSectionReady} />
           )}
+          {view === 'audit' && <AuditPanel user={user} onReady={resolveSectionReady} />}
           {view === 'notifications' && (
             <NotificationsPanel
               onReadStateChange={refreshNotificationUnread}
