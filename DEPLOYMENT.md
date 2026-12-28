@@ -1,11 +1,14 @@
-# Deployment Guide — Render (Backend, Free Tier) + Netlify (Frontend)
+# Deployment Guide — Render (Backend, Free Tier) + Cloudflare Pages (Frontend)
 
 This guide deploys the Django backend to **Render** (free web service) with a
-**Neon PostgreSQL** database, and the React frontend to **Netlify** (free).
-The frontend uses a Netlify proxy so the browser stays on one origin. That
-means session cookies and CSRF keep working without extra setup.
+**Neon PostgreSQL** database, and the React frontend to **Cloudflare Pages**
+(free). The frontend uses Cloudflare Pages Functions to proxy `/api/*` and
+`/health/*` to Render, so the browser stays on one origin. Session cookies and
+CSRF keep working without extra setup.
 
 Do not commit secrets. Set every value in the provider dashboards.
+
+Backend URL: `https://firvefold-backend.onrender.com`
 
 ## 0. Before you deploy
 
@@ -44,6 +47,7 @@ empty it falls back to the local `DB_ENGINE`/`DB_*` MySQL settings.
      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
      ```
    - **Instance Type:** Free
+   - **Health Check Path:** `/health/`
 4. Add these **Environment Variables**:
 
    | Variable | Value |
@@ -51,51 +55,55 @@ empty it falls back to the local `DB_ENGINE`/`DB_*` MySQL settings.
    | `DJANGO_SETTINGS_MODULE` | `config.settings.production` |
    | `DJANGO_SECRET_KEY` | a long random string (new, not your local one) |
    | `DJANGO_DEBUG` | `False` |
-   | `DJANGO_ALLOWED_HOSTS` | `YOUR-BACKEND.onrender.com` |
-   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://YOUR-SITE.netlify.app` |
+   | `DJANGO_ALLOWED_HOSTS` | `firvefold-backend.onrender.com` |
+   | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://YOUR-SITE.pages.dev` |
    | `DATABASE_URL` | your Neon connection string (with `?sslmode=require`) |
    | `DB_CONN_MAX_AGE` | `0` (Neon closes idle connections; keep this at 0) |
    | `DEFAULT_CURRENCY` | `PHP` |
    | `DJANGO_TIME_ZONE` | `Asia/Manila` |
-   | `PUBLIC_FORM_BASE_URL` | `https://YOUR-BACKEND.onrender.com` |
-   | `FRONTEND_FORM_BASE_URL` | `https://YOUR-SITE.netlify.app` |
+   | `PUBLIC_FORM_BASE_URL` | `https://firvefold-backend.onrender.com` |
+   | `FRONTEND_FORM_BASE_URL` | `https://YOUR-SITE.pages.dev` |
    | `BREVO_API_KEY` | your Brevo API key |
    | `BREVO_SENDER_EMAIL` | your verified Brevo sender |
    | `EMAIL_FROM_NAME` | `FiveFold` |
    | `PROJECT_REQUIREMENTS_EMAIL` | the inbox that receives new requests |
    | `DJANGO_LOG_LEVEL` | `INFO` |
 
-   `RENDER_EXTERNAL_HOSTNAME` is set by Render and added to `ALLOWED_HOSTS`
-   automatically. Leave `CORS_ALLOWED_ORIGINS` empty when you use the Netlify
-   proxy. Set it to `https://YOUR-SITE.netlify.app` only if the browser calls
-   the Render URL directly.
+   Important:
+   - `gunicorn` (`config.wsgi`) now defaults to `config.settings.production`, so
+     the Render start command uses production settings even without
+     `DJANGO_SETTINGS_MODULE`. Keep the variable set anyway for clarity.
+   - `DJANGO_ALLOWED_HOSTS` takes hostnames. A pasted URL like
+     `https://firvefold-backend.onrender.com/` is cleaned automatically.
+   - `DJANGO_CSRF_TRUSTED_ORIGINS` accepts bare domains too; `https://` is
+     added automatically.
+   - `RENDER_EXTERNAL_HOSTNAME` is set by Render and added to `ALLOWED_HOSTS`
+     automatically.
+   - Leave `CORS_ALLOWED_ORIGINS` empty when you use the Cloudflare proxy. Set
+     it to `https://YOUR-SITE.pages.dev` only if the browser calls the Render
+     URL directly.
+   - Change the environment variables and save; Render redeploys the service.
 
 5. Deploy. The build command applies migrations to Neon.
-6. Open `https://YOUR-BACKEND.onrender.com/health/` and `/health/ready/`.
+6. Open `https://firvefold-backend.onrender.com/health/` and `/health/ready/`.
    Both must return `ok`.
-7. Create the first administrator (Render Shell or locally with the production
-   env values):
+7. Create the first administrator locally from `backend/` (the local `.env`
+   points to Neon; no Render Shell is needed on the free plan):
    ```bash
    python manage.py createsuperuser
    ```
-   Then promote the account to the Administrator role (or create it with
-   `role="admin"` via the admin site).
+   A superuser gets the Administrator role automatically.
 
 ### Scheduled jobs on Render
 
 Render free services sleep after about 15 minutes without traffic, and the
 included Cron Jobs need a paid plan. To retry emails and send task reminders,
-use one of these:
+run the commands locally against Neon or from a free external scheduler:
 
-- A second free Render web service with the same env and a start command that
-  runs a loop is **not** recommended.
-- Run the commands manually from the Render Shell when needed:
-  ```bash
-  python manage.py retry_email_deliveries
-  python manage.py send_due_date_reminders
-  ```
-- Or run them from a free scheduler (GitHub Actions `schedule` workflow or
-  cron-job.org) that sends an authenticated request or runs a task.
+```bash
+python manage.py retry_email_deliveries
+python manage.py send_due_date_reminders
+```
 
 Email delivery is stored in an outbox and retried safely, so a missed schedule
 never loses an email.
@@ -106,41 +114,63 @@ The Render free web service sleeps after inactivity. The first request may take
 30–60 seconds. The frontend shows a loading/wake page and polls `/health/`
 until the server answers, then continues automatically.
 
-## 3. Frontend on Netlify
+## 3. Frontend on Cloudflare Pages
 
-1. Edit `frontend/netlify.toml` and replace `YOUR-BACKEND.onrender.com` with
-   your Render hostname in both redirect blocks. Commit the change.
-2. In Netlify choose **Add new site → Import an existing project** and connect
-   this repository.
-3. Settings:
-   - **Base directory:** `frontend`
+The frontend is a Vite React single-page app. It calls `/api/v1` and `/health/`
+on its own origin. Two Cloudflare Pages Functions forward those paths to the
+Render backend:
+
+- `frontend/functions/api/[[path]].js`
+- `frontend/functions/health/[[path]].js`
+
+`frontend/public/_redirects` provides the single-page app fallback. Do **not**
+set `VITE_API_BASE_URL`.
+
+1. Push this repository to GitHub.
+2. In the Cloudflare dashboard open **Workers & Pages → Create → Pages →
+   Connect to Git**.
+3. Select the repository.
+4. Build settings:
+   - **Framework preset:** Vite (or None)
+   - **Root directory:** `frontend`
    - **Build command:** `npm run build`
-   - **Publish directory:** `dist`
-4. Do **not** set `VITE_API_BASE_URL`. The app calls `/api/v1` and `/health/`
-   on the Netlify origin, and `netlify.toml` proxies them to Render.
-5. Deploy. Open `https://YOUR-SITE.netlify.app`.
+   - **Build output directory:** `dist`
+5. Environment variables (Production):
+   - `NODE_VERSION` = `22` (Vite 8 needs Node 20.19+ or 22.12+)
+   - `BACKEND_URL` = `https://firvefold-backend.onrender.com` (optional; the
+     proxy functions already default to this URL)
+6. Save and deploy. Open `https://YOUR-SITE.pages.dev`.
 
-If you use a Netlify subdomain other than the one you put in
-`DJANGO_CSRF_TRUSTED_ORIGINS`, update that variable on Render and redeploy.
+7. On Render, set:
+   - `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-SITE.pages.dev`
+   - `FRONTEND_FORM_BASE_URL=https://YOUR-SITE.pages.dev`
+   Save, then let Render redeploy. This is required for login and all
+   POST/PATCH/DELETE requests.
 
-### Optional: direct API calls instead of the Netlify proxy
+If your Pages project also has a `*.pages.dev` preview URL, add that origin to
+`DJANGO_CSRF_TRUSTED_ORIGINS` (comma-separated) when you need to test a preview
+deployment.
+
+### Optional: direct API calls instead of the Pages proxy
 
 If you prefer the browser to call Render directly:
 
-1. Set `VITE_API_BASE_URL=https://YOUR-BACKEND.onrender.com/api/v1` in Netlify.
-2. On Render set `CORS_ALLOWED_ORIGINS=https://YOUR-SITE.netlify.app`,
+1. Set `VITE_API_BASE_URL=https://firvefold-backend.onrender.com/api/v1` in
+   Cloudflare Pages.
+2. On Render set `CORS_ALLOWED_ORIGINS=https://YOUR-SITE.pages.dev`,
    `DJANGO_SESSION_COOKIE_SAMESITE=None`, and `DJANGO_CSRF_COOKIE_SAMESITE=None`.
-3. Keep `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-SITE.netlify.app`.
+3. Keep `DJANGO_CSRF_TRUSTED_ORIGINS=https://YOUR-SITE.pages.dev`.
 
 The proxy setup above is simpler and avoids cross-site cookie rules.
 
 ## 4. Verify after deploy
 
-1. Open the Netlify site. The FiveFold loading page shows, then the home page.
+1. Open the Pages site. The FiveFold loading page shows, then the home page.
 2. Sign in through the workspace (`?workspace=1`). Check the browser keeps the
    session after a page reload.
 3. Submit the public request form; the team gets notifications and email.
-4. Confirm `/health/ready/` reports `database: ok` (Neon connection works).
+4. Confirm `https://firvefold-backend.onrender.com/health/ready/` reports
+   `database: ok` (Neon connection works).
 
 ## 5. Backups and restore (Neon)
 

@@ -7,10 +7,24 @@ DEBUG = False
 
 # Required in production: fail fast rather than fall back to a development key.
 SECRET_KEY = env("DJANGO_SECRET_KEY")
-ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
+
+
+def _clean_host(value: str) -> str:
+    """Turn a pasted URL or host value into a bare hostname."""
+    value = value.strip()
+    if "://" in value:
+        value = value.split("://", 1)[1]
+    return value.split("/", 1)[0].strip()
+
+
+ALLOWED_HOSTS = [
+    host
+    for host in (_clean_host(item) for item in env.list("DJANGO_ALLOWED_HOSTS", default=[]))
+    if host
+]
 
 # Render exposes the service hostname to the running instance.
-_render_hostname = env("RENDER_EXTERNAL_HOSTNAME", default="").strip()
+_render_hostname = _clean_host(env("RENDER_EXTERNAL_HOSTNAME", default=""))
 if _render_hostname and _render_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS = [*ALLOWED_HOSTS, _render_hostname]
 
@@ -32,11 +46,29 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# Netlify proxy keeps requests same-origin, so Lax cookies work. Set
+# Cloudflare Pages proxy keeps requests same-origin, so Lax cookies work. Set
 # DJANGO_SESSION_COOKIE_SAMESITE=None only if the browser calls the API
 # directly from another site (cross-site cookies).
 SESSION_COOKIE_SAMESITE = env("DJANGO_SESSION_COOKIE_SAMESITE", default="Lax")
 CSRF_COOKIE_SAMESITE = env("DJANGO_CSRF_COOKIE_SAMESITE", default="Lax")
 
-CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
-CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+
+def _clean_origin(value: str) -> str:
+    """Normalize a browser origin, adding https:// when the scheme is missing."""
+    value = value.strip().rstrip("/")
+    if not value:
+        return ""
+    if "://" not in value:
+        value = f"https://{value}"
+    return value
+
+
+_csrf_origins = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
+CSRF_TRUSTED_ORIGINS = [
+    origin for origin in (_clean_origin(item) for item in _csrf_origins) if origin
+]
+CORS_ALLOWED_ORIGINS = [
+    origin
+    for origin in (_clean_origin(item) for item in env.list("CORS_ALLOWED_ORIGINS", default=[]))
+    if origin
+]
