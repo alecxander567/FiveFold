@@ -1,6 +1,6 @@
 import pytest
 
-from apps.accounts.models import User
+from apps.accounts.models import MemberProfile, User
 
 
 @pytest.mark.django_db
@@ -27,6 +27,7 @@ def test_create_superuser_is_admin():
     assert user.role == User.Role.ADMIN
     assert user.is_staff is True
     assert user.is_superuser is True
+    assert user.profile.approval_status == MemberProfile.ApprovalStatus.APPROVED
 
 
 @pytest.mark.django_db

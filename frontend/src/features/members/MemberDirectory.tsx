@@ -142,7 +142,8 @@ function MemberDirectory({ user, onReady }: MemberDirectoryProps) {
 
       <ul className="space-y-3">
         {members.map((member) => {
-          const approvalStatus = member.profile?.approval_status ?? 'pending'
+          const approvalStatus =
+            member.role === 'admin' ? 'approved' : (member.profile?.approval_status ?? 'pending')
           const busy = busyId === member.id
           return (
             <li key={member.id} className="rounded-2xl border border-border bg-light p-4">

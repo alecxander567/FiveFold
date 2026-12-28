@@ -41,7 +41,20 @@ class UserManager(BaseUserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("A superuser must have is_superuser=True.")
 
-        return self._create_user(email, password, **extra_fields)
+        user = self._create_user(email, password, **extra_fields)
+        # Administrators are approved by definition. Create their profile now so
+        # the team directory never shows them as pending.
+        from apps.accounts.models import MemberProfile
+
+        MemberProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                "display_name": user.get_full_name(),
+                "approval_status": MemberProfile.ApprovalStatus.APPROVED,
+                "joined_on": timezone.localdate(),
+            },
+        )
+        return user
 
 
 class User(AbstractBaseUser, PermissionsMixin):

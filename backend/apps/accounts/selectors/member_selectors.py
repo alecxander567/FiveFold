@@ -19,6 +19,9 @@ def get_members_queryset(
     if viewer.role in TEAM_ADMIN_ROLES:
         if approval_status:
             queryset = queryset.filter(profile__approval_status=approval_status)
+            # Administrators are approved by definition and never need review.
+            if approval_status == MemberProfile.ApprovalStatus.PENDING:
+                queryset = queryset.exclude(role=User.Role.ADMIN)
     else:
         queryset = queryset.filter(
             is_active=True,

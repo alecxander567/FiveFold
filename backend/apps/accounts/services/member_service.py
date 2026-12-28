@@ -35,7 +35,9 @@ def _get_or_create_profile(user: User) -> MemberProfile:
         profile = MemberProfile.objects.create(
             user=user,
             display_name=user.get_full_name(),
-            approval_status=ApprovalStatus.PENDING,
+            approval_status=(
+                ApprovalStatus.APPROVED if user.role == User.Role.ADMIN else ApprovalStatus.PENDING
+            ),
         )
     return profile
 
@@ -66,6 +68,8 @@ def approve_member(
 ) -> User:
     assert_team_admin(actor)
     user = _get_member(user_id)
+    if user.role == User.Role.ADMIN:
+        raise DomainError("Administrator accounts do not need approval.")
     profile = _get_or_create_profile(user)
     if profile.approval_status != ApprovalStatus.PENDING:
         raise DomainError("Only pending accounts can be approved.")
@@ -107,6 +111,8 @@ def reject_member(
 ) -> User:
     assert_team_admin(actor)
     user = _get_member(user_id)
+    if user.role == User.Role.ADMIN:
+        raise DomainError("Administrator accounts cannot be rejected.")
     profile = _get_or_create_profile(user)
     if profile.approval_status != ApprovalStatus.PENDING:
         raise DomainError("Only pending accounts can be rejected.")

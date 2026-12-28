@@ -392,6 +392,17 @@ def test_member_list_hides_pending_and_rejected_accounts(
     assert rejected_user.email not in emails
 
 
+def test_pending_filter_excludes_administrators(api_client, admin_user):
+    admin_user.profile.approval_status = MemberProfile.ApprovalStatus.PENDING
+    admin_user.profile.save(update_fields=["approval_status"])
+    api_client.force_authenticate(user=admin_user)
+
+    response = api_client.get("/api/v1/members/?approval_status=pending")
+
+    emails = {row["email"] for row in response.json()["results"]}
+    assert admin_user.email not in emails
+
+
 def test_pending_member_cannot_access_team_members(api_client, pending_user):
     api_client.force_authenticate(user=pending_user)
     response = api_client.get("/api/v1/members/")
