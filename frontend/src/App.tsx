@@ -41,6 +41,12 @@ function setWorkspaceUrl(open: boolean) {
   currentAppUrl = window.location.href
 }
 
+function setHomeUrl() {
+  window.history.replaceState({ siteGuard: true }, '', '/')
+  currentAppUrl = window.location.href
+  window.scrollTo(0, 0)
+}
+
 const workspaceRequested = hasWorkspaceIntent()
 
 function AppContent() {
@@ -49,6 +55,7 @@ function AppContent() {
   const [authOpen, setAuthOpen] = useState(false)
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [booting, setBooting] = useState(workspaceRequested)
+  const [signedOut, setSignedOut] = useState(false)
 
   useEffect(() => {
     window.history.pushState({ siteGuard: true }, '', currentAppUrl)
@@ -109,9 +116,10 @@ function AppContent() {
     } catch {
       // The session may already be gone; clear local state regardless.
     }
+    setHomeUrl()
+    setSignedOut(true)
     setUser(null)
     setDashboardOpen(false)
-    window.location.replace('/')
   }
 
   if (booting) return null
@@ -129,18 +137,23 @@ function AppContent() {
     )
   }
 
+  // After signing out, always show the landing page.
+  const page = signedOut ? (
+    <Home />
+  ) : decodedRequestToken ? (
+    <RequestLink token={decodedRequestToken} />
+  ) : isContact ? (
+    <Contact />
+  ) : isAbout ? (
+    <About />
+  ) : (
+    <Home />
+  )
+
   return (
     <>
       <Navbar onWorkspaceClick={handleWorkspaceClick} isAuthenticated={Boolean(user)} />
-      {decodedRequestToken ? (
-        <RequestLink token={decodedRequestToken} />
-      ) : isContact ? (
-        <Contact />
-      ) : isAbout ? (
-        <About />
-      ) : (
-        <Home />
-      )}
+      {page}
       <Footer />
       {authOpen && (
         <AuthModal onClose={() => setAuthOpen(false)} onAuthenticated={handleAuthenticated} />
