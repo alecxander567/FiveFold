@@ -6,10 +6,12 @@ def approve_admin_profiles(apps, schema_editor):
     MemberProfile = apps.get_model("accounts", "MemberProfile")
 
     for user in User.objects.filter(role="admin").iterator():
+        # Safely get full name, fallback to email if method missing
+        display_name = user.get_full_name() if hasattr(user, "get_full_name") else user.email
         profile, created = MemberProfile.objects.get_or_create(
             user=user,
             defaults={
-                "display_name": user.get_full_name() or user.email,
+                "display_name": display_name,
                 "approval_status": "approved",
                 "joined_on": user.date_joined.date(),
             },
