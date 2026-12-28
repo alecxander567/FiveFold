@@ -22,7 +22,9 @@ def record_audit_event(
     request_id = ""
     ip_address = None
     if request is not None:
-        request_id = (request.headers.get("X-Request-ID") or "")[:64]
+        request_id = (
+            getattr(request, "request_id", "") or request.headers.get("X-Request-ID") or ""
+        )[:64]
         ip_address = request.META.get("REMOTE_ADDR") or None
 
     return AuditEvent.objects.create(

@@ -1,6 +1,8 @@
 // src/lib/http.ts
 // Shared JSON fetch helper for the API integration. Handles session cookies,
-// CSRF headers, and consistent API error messages.
+// CSRF headers, backend wake-up retries, and consistent API error messages.
+
+import { isBackendUnavailableStatus, wakeBackend } from './backendWake'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1'
 
@@ -32,13 +34,33 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     if (csrfToken) headers.set('X-CSRFToken', csrfToken)
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    method,
-    headers,
-    credentials: 'include',
-    cache: 'no-store',
-  })
+  const send = () =>
+    fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      method,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+    })
+
+  let response: Response
+  try {
+    response = await send()
+  } catch (error) {
+    // Network error: likely the sleeping backend. Wake it, then retry once.
+    await wakeBackend()
+    try {
+      response = await send()
+    } catch {
+      throw error
+    }
+  }
+
+  if (isBackendUnavailableStatus(response.status)) {
+    // The proxy answered while the backend was asleep. Wake it, then retry once.
+    await wakeBackend()
+    response = await send()
+  }
 
   if (response.status === 204) return undefined as T
 

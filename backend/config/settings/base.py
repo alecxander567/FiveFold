@@ -36,6 +36,9 @@ env = environ.Env(
     PUBLIC_FORM_BASE_URL=(str, "http://localhost:8000"),
     FRONTEND_FORM_BASE_URL=(str, "http://localhost:5173"),
     TASK_DUE_SOON_DAYS=(int, 2),
+    DATABASE_URL=(str, ""),
+    CORS_ALLOWED_ORIGINS=(list, []),
+    DJANGO_LOG_LEVEL=(str, "INFO"),
     EMAIL_HOST=(str, ""),
     EMAIL_PORT=(int, 587),
     EMAIL_HOST_USER=(str, ""),
@@ -74,6 +77,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "common.middleware.RequestIDMiddleware",
+    "common.middleware.CORSHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -102,8 +107,21 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
-DATABASES = {
-    "default": {
+
+def _database_config() -> dict:
+    """Prefer a full DATABASE_URL (for example Neon Postgres), else DB_* fields."""
+    database_url = env("DATABASE_URL")
+    if database_url:
+        config = env.db_url_config(database_url)
+        config["CONN_MAX_AGE"] = env("DB_CONN_MAX_AGE")
+        config.setdefault("OPTIONS", {})
+        if config["ENGINE"] == "django.db.backends.postgresql":
+            config["CONN_HEALTH_CHECKS"] = True
+        if config["ENGINE"] == "django.db.backends.mysql":
+            config["OPTIONS"].setdefault("charset", "utf8mb4")
+            config["OPTIONS"].setdefault("init_command", "SET sql_mode='STRICT_TRANS_TABLES'")
+        return config
+    config = {
         "ENGINE": env("DB_ENGINE"),
         "NAME": env("DB_NAME"),
         "USER": env("DB_USER"),
@@ -113,13 +131,15 @@ DATABASES = {
         "CONN_MAX_AGE": env("DB_CONN_MAX_AGE"),
         "OPTIONS": {},
     }
-}
+    if config["ENGINE"] == "django.db.backends.mysql":
+        config["OPTIONS"] = {
+            "charset": "utf8mb4",
+            "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
+        }
+    return config
 
-if DATABASES["default"]["ENGINE"] == "django.db.backends.mysql":
-    DATABASES["default"]["OPTIONS"] = {
-        "charset": "utf8mb4",
-        "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
-    }
+
+DATABASES = {"default": _database_config()}
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -184,6 +204,28 @@ DEFAULT_CURRENCY = env("DEFAULT_CURRENCY")
 PUBLIC_FORM_BASE_URL = env("PUBLIC_FORM_BASE_URL")
 FRONTEND_FORM_BASE_URL = env("FRONTEND_FORM_BASE_URL")
 TASK_DUE_SOON_DAYS = env("TASK_DUE_SOON_DAYS")
+CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "common.request_logging.RequestIDLogFilter"},
+    },
+    "formatters": {
+        "structured": {
+            "format": ("%(asctime)s %(levelname)s %(name)s request_id=%(request_id)s %(message)s"),
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "filters": ["request_id"],
+            "formatter": "structured",
+        },
+    },
+    "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL")},
+}
 
 # SMTP host is optional. Development uses the console email backend. When an
 # SMTP provider (for example Brevo) is configured later, set EMAIL_HOST and

@@ -3,6 +3,7 @@
 *.md
 docs/
 !BACKEND_SETUP.md
+!DEPLOYMENT.md
 
 # Local environment and secrets
 .env
