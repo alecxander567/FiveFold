@@ -303,7 +303,7 @@ def submit_request_form(
 
 def _get_submission_for_update(submission_id: object) -> Submission:
     submission = (
-        Submission.objects.select_for_update()
+        Submission.objects.select_for_update(of=("self",))
         .select_related("client", "template_version__template", "form_link")
         .filter(pk=submission_id)
         .first()

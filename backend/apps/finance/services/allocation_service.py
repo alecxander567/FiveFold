@@ -144,7 +144,7 @@ def update_allocation(
     assert_finance_admin(actor, "manage member allocations")
     with transaction.atomic():
         allocation = (
-            MemberAllocation.objects.select_for_update()
+            MemberAllocation.objects.select_for_update(of=("self",))
             .select_related("project", "user")
             .filter(pk=allocation_id)
             .first()
@@ -220,7 +220,7 @@ def approve_allocation(
     reason = (exception_reason or "").strip()
     with transaction.atomic():
         allocation = (
-            MemberAllocation.objects.select_for_update()
+            MemberAllocation.objects.select_for_update(of=("self",))
             .select_related("project", "user")
             .filter(pk=allocation_id)
             .first()
@@ -312,7 +312,7 @@ def mark_allocation_paid(
     assert_finance_admin(actor, "update member allocations")
     with transaction.atomic():
         allocation = (
-            MemberAllocation.objects.select_for_update()
+            MemberAllocation.objects.select_for_update(of=("self",))
             .select_related("project", "user")
             .filter(pk=allocation_id)
             .first()
@@ -345,7 +345,7 @@ def cancel_allocation(
     assert_finance_admin(actor, "cancel member allocations")
     with transaction.atomic():
         allocation = (
-            MemberAllocation.objects.select_for_update()
+            MemberAllocation.objects.select_for_update(of=("self",))
             .select_related("project", "user")
             .filter(pk=allocation_id)
             .first()

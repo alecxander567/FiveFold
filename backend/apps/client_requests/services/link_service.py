@@ -171,7 +171,7 @@ def get_link_by_token(raw_token: str, *, for_update: bool = False) -> FormLink:
         "client",
     )
     if for_update:
-        queryset = queryset.select_for_update()
+        queryset = queryset.select_for_update(of=("self",))
     link = queryset.filter(token_hash=hash_token(raw_token)).first()
     if link is None:
         raise NotFoundError("Form link not found.")

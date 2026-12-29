@@ -117,7 +117,7 @@ def update_expense(
     changed: dict[str, Any] = {}
     with transaction.atomic():
         expense = (
-            Expense.objects.select_for_update()
+            Expense.objects.select_for_update(of=("self",))
             .select_related("project", "category")
             .filter(pk=expense_id)
             .first()
@@ -180,7 +180,7 @@ def update_expense(
 
 def _lock_expense(expense_id: object) -> Expense:
     expense = (
-        Expense.objects.select_for_update()
+        Expense.objects.select_for_update(of=("self",))
         .select_related("project", "category")
         .filter(pk=expense_id)
         .first()

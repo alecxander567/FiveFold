@@ -192,6 +192,11 @@ def render_email(template_key: str, context: dict) -> tuple[str, str]:
         )
         return subject, body
 
+    if template_key == "workspace_update":
+        return context.get("title") or "Workspace update", context.get(
+            "message"
+        ) or "Open the workspace for details."
+
     subject = "Team notification"
     body = context.get("message") or "You have a new notification in the workspace."
     return subject, body

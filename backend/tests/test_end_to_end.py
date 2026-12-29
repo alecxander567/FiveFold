@@ -87,6 +87,10 @@ def test_full_platform_workflow():
     assert convert_response.status_code == 201, convert_response.content
     project_id = convert_response.json()["id"]
 
+    from apps.projects.services.project_service import add_project_member
+
+    add_project_member(actor=admin, project_id=project_id, user=member)
+
     # 5. Create and assign a task; member submits proof; admin approves.
     task_response = api.post(
         "/api/v1/tasks/",

@@ -89,6 +89,7 @@ def test_cannot_create_task_on_archived_project(admin_user, project):
 
 
 def test_new_assignee_gets_notification_and_email_delivery(admin_user, project, member_user):
+    add_project_member(actor=admin_user, project_id=project.id, user=member_user)
     task = create_task(
         actor=admin_user,
         data={"project": project, "title": "Assigned task", "assignee": member_user},
@@ -190,11 +191,12 @@ def test_task_list_scoping_by_project_and_assignment(
     # A project member sees every task in the project, but not hidden projects.
     assert ids == {str(task.id), str(other_member_task.id)}
 
-    # A member assigned to a hidden project task can see that task.
+    # Assignment alone does not grant access to an unrelated project.
     hidden_task.assignee = member_user
     hidden_task.save(update_fields=["assignee", "updated_at"])
     ids = {row["id"] for row in client.get("/api/v1/tasks/").json()["results"]}
-    assert ids == {str(task.id), str(other_member_task.id), str(hidden_task.id)}
+    assert ids == {str(task.id), str(other_member_task.id)}
+    assert client.get(f"/api/v1/tasks/{hidden_task.id}/").status_code == 403
 
     client.force_authenticate(user=admin_user)
     all_ids = {row["id"] for row in client.get("/api/v1/tasks/").json()["results"]}
@@ -421,6 +423,8 @@ def test_delete_task_requires_manager(admin_user, member_user, task):
 def test_task_api_create_update_status_and_assign(
     api_client, admin_user, member_user, other_member_user, project
 ):
+    add_project_member(actor=admin_user, project_id=project.id, user=member_user)
+    add_project_member(actor=admin_user, project_id=project.id, user=other_member_user)
     api_client.force_authenticate(user=member_user)
     denied = api_client.post(
         "/api/v1/tasks/",
@@ -655,6 +659,7 @@ def test_task_list_requires_manager_and_valid_items(admin_user, member_user, pro
 
 
 def test_task_list_api_and_assignee_todo_scope(api_client, admin_user, member_user, project):
+    add_project_member(actor=admin_user, project_id=project.id, user=member_user)
     api_client.force_authenticate(user=member_user)
     denied = api_client.post(
         "/api/v1/tasks/bulk/",
@@ -699,6 +704,7 @@ def test_task_list_api_and_assignee_todo_scope(api_client, admin_user, member_us
 def test_unseen_assigned_task_count_and_mark_seen(
     api_client, admin_user, member_user, other_member_user, project
 ):
+    add_project_member(actor=admin_user, project_id=project.id, user=member_user)
     from apps.tasks.services.task_service import get_unseen_assigned_task_count
 
     task = create_task(

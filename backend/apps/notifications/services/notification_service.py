@@ -60,7 +60,7 @@ def mark_all_notifications_read(*, user: User) -> int:
 
 
 def _schedule_delivery(delivery: EmailDelivery) -> None:
-    if delivery.status == EmailDelivery.Status.SENT:
+    if delivery.status in (EmailDelivery.Status.SENT, EmailDelivery.Status.CANCELLED):
         return
     delivery_id = delivery.id
     transaction.on_commit(lambda delivery_id=delivery_id: deliver_email(delivery_id))
@@ -111,11 +111,25 @@ def notify_user(
 ) -> Notification | None:
     """Create one in-app notification and, when given, one email delivery.
 
-    When ``respect_preferences`` is true (the default), the recipient's stored
-    preference for the event type can disable in-app or email delivery. A
+    Preferences control email for task, project and calendar updates, while
+    these notices remain available in-app. A
     ``dedupe_key`` makes the in-app record idempotent: an existing record means
     the event was already delivered.
     """
+    if event_type.startswith("task.") and target_type == "task":
+        from uuid import UUID
+
+        from apps.tasks.models import Task
+        from apps.tasks.services.task_service import can_view_task
+
+        try:
+            scoped_task = (
+                Task.objects.select_related("project").filter(pk=UUID(str(target_id))).first()
+            )
+        except (ValueError, TypeError):
+            scoped_task = None
+        if scoped_task and not can_view_task(recipient, scoped_task):
+            return None
     if dedupe_key:
         existing = Notification.objects.filter(dedupe_key=dedupe_key).first()
         if existing is not None:
@@ -125,6 +139,9 @@ def notify_user(
     email_enabled = True
     if respect_preferences:
         in_app_enabled, email_enabled = _preference_flags(recipient, event_type)
+    # Workspace notices remain in-app; preferences control the email channel.
+    if event_type.startswith(("task.", "project.", "calendar.")):
+        in_app_enabled = True
 
     notification: Notification | None = None
     if in_app_enabled:
@@ -138,11 +155,30 @@ def notify_user(
             dedupe_key=dedupe_key,
         )
     if email_template_key and email_enabled:
+        context = dict(email_context or {})
+        if event_type.startswith(("task.", "project.", "calendar.")):
+            context.update(
+                workspace_recipient_id=str(recipient.id), workspace_event_type=event_type
+            )
+            if target_type == "task":
+                from uuid import UUID
+
+                from apps.tasks.models import Task
+
+                try:
+                    task = Task.objects.filter(pk=UUID(str(target_id))).first()
+                except (ValueError, TypeError):
+                    task = None
+                if task:
+                    context["workspace_task_id"] = str(task.id)
+                    context["workspace_project_id"] = str(task.project_id)
+            elif target_type == "project":
+                context["workspace_project_id"] = str(target_id)
         delivery = queue_email(
             event_key=email_event_key or f"{event_type}:{target_id}:{recipient.id}",
             recipient_email=recipient.email,
             template_key=email_template_key,
-            context=email_context,
+            context=context,
         )
         _schedule_delivery(delivery)
     return notification

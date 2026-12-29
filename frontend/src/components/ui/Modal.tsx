@@ -50,7 +50,7 @@ function Modal({ title, eyebrow, onClose, children, footer, size = 'md' }: Modal
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`modal-panel relative flex max-h-[calc(100dvh-2rem)] w-full ${sizeClasses[size]} flex-col rounded-2xl border border-border bg-light p-6 shadow-2xl`}
+        className={`modal-panel relative flex min-w-0 max-h-[calc(100dvh-2rem)] w-full ${sizeClasses[size]} flex-col rounded-2xl border border-border bg-light p-4 sm:p-6 shadow-2xl`}
         onClick={(event) => event.stopPropagation()}
       >
         <button

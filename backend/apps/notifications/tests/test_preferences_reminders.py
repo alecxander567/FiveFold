@@ -54,7 +54,7 @@ def test_notification_preferences_api():
         format="json",
     )
     assert patched.status_code == 200
-    assert patched.json()["in_app_enabled"] is False
+    assert patched.json()["in_app_enabled"] is True
     assert patched.json()["email_enabled"] is True
 
     unknown = client.patch(
@@ -89,8 +89,8 @@ def test_notify_user_respects_preferences():
         email_template_key="task_assigned",
         email_context={"task_title": "Task", "project_name": "Project"},
     )
-    assert result is None
-    assert Notification.objects.filter(recipient=user).count() == 0
+    assert result is not None
+    assert Notification.objects.filter(recipient=user).count() == 1
     assert EmailDelivery.objects.filter(recipient_email=user.email).count() == 0
 
     update_user_preference(
@@ -175,6 +175,10 @@ def reminder_setup(db):
         actor=admin,
         data={"client": client_record, "name": "Reminder Project"},
     )
+    from apps.projects.models import ProjectMember
+
+    ProjectMember.objects.create(project=project, user=member)
+    ProjectMember.objects.create(project=project, user=other)
     return admin, member, other, project
 
 
@@ -264,7 +268,7 @@ def test_due_soon_reminder_respects_preferences(reminder_setup):
         title="Muted due soon task",
     )
     call_command("send_due_date_reminders", "--date", today.isoformat())
-    assert Notification.objects.filter(recipient=member).count() == 0
+    assert Notification.objects.filter(recipient=member).count() == 1
     assert EmailDelivery.objects.count() == 0
 
 
