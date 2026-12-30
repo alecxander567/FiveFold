@@ -4,7 +4,6 @@ import { workspaceApi, manilaTime, type WorkspaceOverview } from "./api";
 export default function DeliveryOverview() {
   const [data, setData] = useState<WorkspaceOverview | null>(null);
   const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
     workspaceApi
@@ -26,18 +25,10 @@ export default function DeliveryOverview() {
     return () => {
       active = false;
     };
-  }, [revision]);
+  }, []);
   return (
-    <section className="mb-6 space-y-4" aria-label="Delivery overview">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-xl font-bold">Delivery overview</h3>
-        <button
-          className="btn-secondary px-3 py-2 text-xs"
-          onClick={() => setRevision((value) => value + 1)}
-        >
-          Refresh overview
-        </button>
-      </div>
+    <section className="space-y-4" aria-label="Delivery overview">
+      <h3 className="text-xl font-bold">Delivery overview</h3>
       {error && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
           {error}

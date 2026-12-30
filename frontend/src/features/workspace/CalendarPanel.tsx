@@ -196,21 +196,21 @@ export default function CalendarPanel({
           />
         </label>
         <button
-          className="btn-secondary"
+          className="btn-primary px-4 py-2 text-xs"
           aria-pressed={view === "month"}
           onClick={() => setView("month")}
         >
           Month view
         </button>
         <button
-          className="btn-secondary"
+          className="btn-primary px-4 py-2 text-xs"
           aria-pressed={view === "agenda"}
           onClick={() => setView("agenda")}
         >
           Agenda view
         </button>
         <button
-          className="btn-secondary"
+          className="btn-primary px-4 py-2 text-xs"
           onClick={() => setRevision((value) => value + 1)}
         >
           Refresh calendar

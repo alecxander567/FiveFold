@@ -288,10 +288,9 @@ function DashboardLayout({
           </div>
 
           {view === "overview" && (
-            <>
+            <OverviewPanel user={user} onReady={resolveSectionReady}>
               <DeliveryOverview />
-              <OverviewPanel user={user} onReady={resolveSectionReady} />
-            </>
+            </OverviewPanel>
           )}
           {view === "kanban" && (
             <KanbanPanel user={user} onReady={resolveSectionReady} />

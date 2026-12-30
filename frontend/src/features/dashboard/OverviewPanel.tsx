@@ -15,6 +15,7 @@ import type { CurrentUser } from '../auth/types'
 interface OverviewPanelProps {
   user: CurrentUser
   onReady?: () => void
+  children?: ReactNode
 }
 
 interface RevenuePoint {
@@ -211,7 +212,7 @@ function AnalyticsCard({ title, subtitle, className = '', children }: AnalyticsC
   )
 }
 
-function OverviewPanel({ user, onReady }: OverviewPanelProps) {
+function OverviewPanel({ user, onReady, children }: OverviewPanelProps) {
   const [data, setData] = useState<OverviewData>(EMPTY_DATA)
   const canViewFinance = user.role === 'admin' || user.role === 'co_admin'
 
@@ -390,6 +391,8 @@ function OverviewPanel({ user, onReady }: OverviewPanelProps) {
           </div>
         </div>
       </section>
+
+      {children}
 
       <div className="grid gap-4 lg:grid-cols-3">
         {canViewFinance && (

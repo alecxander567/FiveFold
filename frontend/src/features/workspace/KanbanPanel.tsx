@@ -132,8 +132,8 @@ export default function KanbanPanel({
   const pending = selected?.completions.find((row) => row.status === "pending");
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm font-semibold">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block text-sm font-semibold">
           Project
           <select
             className={fieldClass}
@@ -149,7 +149,7 @@ export default function KanbanPanel({
           </select>
         </label>
         <button
-          className="btn-secondary"
+          className="btn-primary px-4 py-2 text-xs"
           onClick={() => setRevision((value) => value + 1)}
         >
           Refresh board
