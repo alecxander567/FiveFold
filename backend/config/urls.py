@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/v1/", include("apps.finance.api.urls")),
     path("api/v1/", include("apps.portfolio.api.urls")),
     path("api/v1/", include("apps.audit.api.urls")),
+    path("api/v1/", include("apps.workspace.api")),
     path("health/", health_check, name="health"),
     path("health/ready/", readiness_check, name="health-ready"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

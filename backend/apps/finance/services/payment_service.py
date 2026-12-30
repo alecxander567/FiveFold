@@ -107,7 +107,7 @@ def update_payment(
     assert_finance_admin(actor, "manage client payments")
     with transaction.atomic():
         payment = (
-            Payment.objects.select_for_update()
+            Payment.objects.select_for_update(of=("self",))
             .select_related("project", "client")
             .filter(pk=payment_id)
             .first()
@@ -166,7 +166,7 @@ def change_payment_status(
         raise DomainError("Invalid payment status.")
     with transaction.atomic():
         payment = (
-            Payment.objects.select_for_update()
+            Payment.objects.select_for_update(of=("self",))
             .select_related("project", "client")
             .filter(pk=payment_id)
             .first()

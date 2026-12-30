@@ -11,7 +11,6 @@ from apps.accounts.models import MemberProfile, User
 from apps.audit.services import record_audit_event
 from apps.client_requests.models import Submission
 from apps.clients.services.activity_service import record_client_activity
-from apps.notifications.services.notification_service import notify_user
 from apps.projects.models import Milestone, Project, ProjectMember
 from apps.projects.selectors.project_selectors import get_project_detail_queryset
 from apps.projects.services.activity_service import record_project_activity
@@ -371,19 +370,6 @@ def add_project_member(
             metadata={"user_id": str(user.id), "project_role": role},
             request=request,
         )
-        notify_user(
-            recipient=user,
-            event_type="project.member_added",
-            title=f"You were added to {project.name}",
-            body=f"You were added to the project {project.name} as {role}.",
-            target_type="project",
-            target_id=str(project.id),
-            email_template_key="project_member_added",
-            email_context={
-                "project_name": project.name,
-                "project_role": role,
-            },
-        )
     return membership
 
 
@@ -567,7 +553,7 @@ def convert_submission_to_project(
     overrides = overrides or {}
     with transaction.atomic():
         submission = (
-            Submission.objects.select_for_update()
+            Submission.objects.select_for_update(of=("self",))
             .select_related("client", "template_version__template")
             .filter(pk=submission_id)
             .first()

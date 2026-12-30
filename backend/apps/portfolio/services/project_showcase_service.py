@@ -66,7 +66,7 @@ def _snapshot(showcase: ProjectShowcase) -> dict[str, Any]:
 
 def _lock_showcase(showcase_id: object) -> ProjectShowcase:
     showcase = (
-        ProjectShowcase.objects.select_for_update()
+        ProjectShowcase.objects.select_for_update(of=("self",))
         .select_related("project", "project__project_lead")
         .filter(pk=showcase_id)
         .first()

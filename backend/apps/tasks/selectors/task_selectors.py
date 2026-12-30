@@ -31,10 +31,8 @@ DEFAULT_ORDERING = ("position", "due_date", "created_at")
 def _visible_tasks_filter(user: User) -> Q:
     if user.role in (User.Role.ADMIN, User.Role.CO_ADMIN):
         return Q()
-    return (
-        Q(project__project_lead=user)
-        | Q(project__members__user=user, project__members__left_at__isnull=True)
-        | Q(assignee=user)
+    return Q(project__project_lead=user) | Q(
+        project__members__user=user, project__members__left_at__isnull=True
     )
 
 
@@ -59,7 +57,7 @@ def get_tasks_queryset(
     """Tasks the user may see.
 
     Administrators and Co-Administrators see every task. Other members see
-    tasks in projects they lead or belong to, plus tasks assigned to them.
+    tasks in projects they currently lead or belong to.
     """
     queryset = Task.objects.select_related(
         "project",

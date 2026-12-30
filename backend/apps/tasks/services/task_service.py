@@ -14,7 +14,7 @@ from apps.projects.models import Project, ProjectMember
 from apps.projects.services.activity_service import record_project_activity
 from apps.projects.services.project_service import assert_can_manage_project
 from apps.tasks.models import Task
-from apps.tasks.selectors.task_selectors import get_task_detail_queryset
+from apps.tasks.selectors.task_selectors import get_task_detail_queryset, get_tasks_queryset
 from common.exceptions import DomainError, NotFoundError, PermissionDeniedError
 
 TEAM_ADMIN_ROLES = (User.Role.ADMIN, User.Role.CO_ADMIN)
@@ -68,7 +68,7 @@ def _project_allows_task_changes(project: Project) -> None:
 
 
 def can_view_task(actor: User, task: Task) -> bool:
-    if actor.role in TEAM_ADMIN_ROLES or task.assignee_id == actor.id:
+    if actor.role in TEAM_ADMIN_ROLES:
         return True
     if task.project.project_lead_id == actor.id:
         return True
@@ -320,7 +320,8 @@ def create_task_list(
 def get_unseen_assigned_task_count(*, user: User) -> int:
     """Count active tasks assigned to the user that were never opened."""
     return (
-        Task.objects.filter(assignee=user, assignee_seen_at__isnull=True)
+        get_tasks_queryset(user=user)
+        .filter(assignee=user, assignee_seen_at__isnull=True)
         .exclude(status__in=[Task.Status.DONE, Task.Status.CANCELLED])
         .count()
     )
@@ -329,7 +330,8 @@ def get_unseen_assigned_task_count(*, user: User) -> int:
 def mark_assigned_tasks_seen(*, user: User) -> int:
     """Mark the user's unseen assigned tasks as seen once the to-do list is opened."""
     return (
-        Task.objects.filter(assignee=user, assignee_seen_at__isnull=True)
+        get_tasks_queryset(user=user)
+        .filter(assignee=user, assignee_seen_at__isnull=True)
         .exclude(status__in=[Task.Status.DONE, Task.Status.CANCELLED])
         .update(assignee_seen_at=timezone.now())
     )

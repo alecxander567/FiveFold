@@ -18,6 +18,14 @@ const eventLabels: Record<string, string> = {
   'task.due_soon': 'Due soon reminder',
   'task.overdue': 'Overdue notice',
   'project.member_added': 'Added to project',
+  'project.member_updated': 'Project membership updated',
+  'project.member_removed': 'Project membership changed',
+  'project.status_changed': 'Project status changed',
+  'project.schedule_changed': 'Project schedule changed',
+  'project.milestone_changed': 'Project milestone changed',
+  'calendar.created': 'Event created',
+  'calendar.rescheduled': 'Event rescheduled',
+  'calendar.cancelled': 'Event cancelled',
 }
 
 function NotificationsPanel({ onReadStateChange, onReady }: NotificationsPanelProps) {
@@ -189,7 +197,7 @@ function NotificationsPanel({ onReadStateChange, onReady }: NotificationsPanelPr
         <div>
           <h3 className="text-lg font-bold">Notification preferences</h3>
           <p className="text-sm text-secondary">
-            Choose how you receive task and project notifications. Client request alerts are
+            In-app updates stay available. Choose which types also send email. Client request alerts are
             always sent to all active members.
           </p>
         </div>
@@ -215,7 +223,7 @@ function NotificationsPanel({ onReadStateChange, onReady }: NotificationsPanelPr
                     <input
                       type="checkbox"
                       checked={pref.in_app_enabled}
-                      disabled={prefsBusy !== null}
+                      disabled
                       onChange={(event) =>
                         void togglePreference(
                           pref.event_type,

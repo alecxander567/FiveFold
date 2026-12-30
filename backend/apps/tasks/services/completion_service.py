@@ -87,13 +87,16 @@ def submit_task_completion(
     """
     with transaction.atomic():
         task = (
-            Task.objects.select_for_update()
+            Task.objects.select_for_update(of=("self",))
             .select_related("project", "assignee")
             .filter(pk=task_id)
             .first()
         )
         if task is None:
             raise NotFoundError("Task not found.")
+        from apps.tasks.services.task_service import assert_can_view_task
+
+        assert_can_view_task(actor, task)
         if task.assignee_id is None or actor.id != task.assignee_id:
             raise PermissionDeniedError(
                 "Only the assigned member can submit completion documentation."
@@ -141,7 +144,7 @@ def submit_task_completion(
 
 def _load_pending_completion(task_id: object, completion_id: object) -> tuple[Task, TaskCompletion]:
     task = (
-        Task.objects.select_for_update()
+        Task.objects.select_for_update(of=("self",))
         .select_related("project", "assignee")
         .filter(pk=task_id)
         .first()
@@ -149,7 +152,7 @@ def _load_pending_completion(task_id: object, completion_id: object) -> tuple[Ta
     if task is None:
         raise NotFoundError("Task not found.")
     completion = (
-        TaskCompletion.objects.select_for_update()
+        TaskCompletion.objects.select_for_update(of=("self",))
         .select_related("submitted_by")
         .filter(pk=completion_id, task=task)
         .first()

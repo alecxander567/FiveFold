@@ -91,7 +91,7 @@ def reset_password_with_code(
 
     with transaction.atomic():
         reset_code = (
-            PasswordResetCode.objects.select_for_update()
+            PasswordResetCode.objects.select_for_update(of=("self",))
             .filter(user=user, used_at__isnull=True)
             .order_by("-created_at")
             .first()

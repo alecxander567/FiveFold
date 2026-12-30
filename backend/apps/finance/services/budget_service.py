@@ -47,7 +47,9 @@ def set_project_budget(
     with transaction.atomic():
         project = get_project_for_finance(project_id, lock=True)
         currency = resolve_project_currency(project, data.get("currency"))
-        budget = ProjectBudget.objects.select_for_update().filter(project=project).first()
+        budget = (
+            ProjectBudget.objects.select_for_update(of=("self",)).filter(project=project).first()
+        )
         now = timezone.now()
         if budget is None:
             budget = ProjectBudget.objects.create(

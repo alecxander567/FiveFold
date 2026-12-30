@@ -55,6 +55,11 @@ class Command(BaseCommand):
 
         queued = 0
         for task in tasks:
+            from apps.accounts.api.permissions import user_is_approved_member
+            from apps.tasks.services.task_service import can_view_task
+
+            if not user_is_approved_member(task.assignee) or not can_view_task(task.assignee, task):
+                continue
             overdue = task.due_date < today
             event_type = "task.overdue" if overdue else "task.due_soon"
             template_key = "task_overdue" if overdue else "task_due_soon"

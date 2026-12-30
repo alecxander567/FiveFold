@@ -76,7 +76,7 @@ def money(value: Decimal | str | None) -> str:
 def get_project_for_finance(project_id: object, *, lock: bool = False) -> Project:
     queryset = Project.objects.select_related("client")
     if lock:
-        queryset = queryset.select_for_update()
+        queryset = queryset.select_for_update(of=("self",))
     project = queryset.filter(pk=project_id).first()
     if project is None:
         raise NotFoundError("Project not found.")

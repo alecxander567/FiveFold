@@ -133,6 +133,7 @@ function AppContent() {
           window.location.replace('/')
         }}
         onLogout={handleLogout}
+        onUserChange={setUser}
       />
     )
   }

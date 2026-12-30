@@ -38,4 +38,7 @@ def record_project_activity(
         after={"summary": summary, **safe_metadata} or None,
         request=request,
     )
+    from apps.workspace.services import notify_project_activity
+
+    notify_project_activity(activity)
     return activity

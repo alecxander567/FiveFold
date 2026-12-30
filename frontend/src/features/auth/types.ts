@@ -5,6 +5,8 @@ export type Role = 'admin' | 'co_admin' | 'member'
 export interface MemberProfile {
   id: string
   display_name: string
+  phone: string
+  bio: string
   job_title: string
   approval_status: string
   availability_status: string
@@ -13,6 +15,8 @@ export interface MemberProfile {
 export interface CurrentUser {
   id: string
   email: string
+  first_name: string
+  last_name: string
   full_name: string
   role: Role
   is_active: boolean

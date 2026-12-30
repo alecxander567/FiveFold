@@ -14,6 +14,14 @@ PREFERENCE_EVENT_TYPES = (
     "task.due_soon",
     "task.overdue",
     "project.member_added",
+    "project.member_updated",
+    "project.member_removed",
+    "project.status_changed",
+    "project.schedule_changed",
+    "project.milestone_changed",
+    "calendar.created",
+    "calendar.rescheduled",
+    "calendar.cancelled",
 )
 
 
@@ -29,7 +37,7 @@ def get_user_preferences(*, user: User) -> list[dict]:
         result.append(
             {
                 "event_type": event_type,
-                "in_app_enabled": preference.in_app_enabled if preference else True,
+                "in_app_enabled": True,
                 "email_enabled": preference.email_enabled if preference else True,
             }
         )
@@ -50,8 +58,8 @@ def update_user_preference(
         event_type=event_type,
     )
     changed_fields: list[str] = []
-    if in_app_enabled is not None and preference.in_app_enabled != in_app_enabled:
-        preference.in_app_enabled = in_app_enabled
+    if not preference.in_app_enabled:
+        preference.in_app_enabled = True
         changed_fields.append("in_app_enabled")
     if email_enabled is not None and preference.email_enabled != email_enabled:
         preference.email_enabled = email_enabled
