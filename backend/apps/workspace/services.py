@@ -1,7 +1,7 @@
 """Scoped workspace data, calendar mutations and occurrence-based notifications."""
 
 import uuid
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -258,7 +258,14 @@ def calendar_feed(user, start, end):
             ends_at__gt=lower,
         )
     )
-    return sorted(items, key=lambda item: (item["start"], item["id"]))
+
+    def sort_key(item):
+        starts_at = datetime.fromisoformat(item["start"])
+        if starts_at.tzinfo is None:
+            starts_at = starts_at.replace(tzinfo=MANILA)
+        return starts_at.astimezone(UTC), item["id"]
+
+    return sorted(items, key=sort_key)
 
 
 def overview_data(user):

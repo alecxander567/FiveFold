@@ -335,3 +335,57 @@ def test_queued_reminder_cancelled_after_task_enters_review(setup_workspace):
     task.save(update_fields=["status"])
     assert deliver_email(delivery.id).status == "cancelled"
     assert not mail.outbox
+
+
+def test_task_assignment_requires_project_access(setup_workspace):
+    admin, _coadmin, lead, member, outsider, _pending, project, _hidden, task = setup_workspace
+    api = client_for(admin)
+    assignment = {"project": str(project.id), "assignee": str(outsider.id)}
+
+    assert (
+        api.post("/api/v1/tasks/", {**assignment, "title": "New task"}, format="json").status_code
+        == 400
+    )
+    assert (
+        api.patch(
+            f"/api/v1/tasks/{task.id}/", {"assignee": str(outsider.id)}, format="json"
+        ).status_code
+        == 400
+    )
+    bulk = api.post(
+        "/api/v1/tasks/bulk/",
+        {**assignment, "items": [{"title": "Checklist task"}]},
+        format="json",
+    )
+    assert bulk.status_code == 400
+    assert not Task.objects.filter(title__in=["New task", "Checklist task"]).exists()
+    task.refresh_from_db()
+    assert task.assignee == member
+    assert (
+        api.patch(
+            f"/api/v1/tasks/{task.id}/", {"assignee": str(lead.id)}, format="json"
+        ).status_code
+        == 200
+    )
+
+
+def test_calendar_feed_orders_dates_and_timed_events_in_manila(setup_workspace):
+    admin, _coadmin, _lead, _member, _outsider, _pending, project, _hidden, _task = setup_workspace
+    project.start_date = datetime(2026, 12, 30).date()
+    project.save(update_fields=["start_date"])
+    api = client_for(admin)
+    response = api.post(
+        "/api/v1/calendar/",
+        event_payload(
+            title="Early meeting",
+            starts_at="2026-12-30T01:00:00+08:00",
+            ends_at="2026-12-30T02:00:00+08:00",
+        ),
+        format="json",
+    )
+    assert response.status_code == 201
+    listing = api.get("/api/v1/calendar/?start=2026-12-30&end=2026-12-30").json()
+    relevant = [
+        item["source"] for item in listing["items"] if item["source"] in {"project-start", "event"}
+    ]
+    assert relevant == ["project-start", "event"]

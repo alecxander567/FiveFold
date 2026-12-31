@@ -587,6 +587,7 @@ def test_project_lead_can_assign_task_list(admin_user, member_user, other_member
         project_id=project.id,
         data={"project_lead": member_user},
     )
+    add_project_member(actor=admin_user, project_id=project.id, user=other_member_user)
     due = date.today() + timedelta(days=7)
     tasks = create_task_list(
         actor=member_user,
@@ -724,6 +725,7 @@ def test_unseen_assigned_task_count_and_mark_seen(
     assert seen.json()["updated"] == 1
     assert api_client.get("/api/v1/tasks/unseen/").json()["count"] == 0
 
+    add_project_member(actor=admin_user, project_id=project.id, user=other_member_user)
     # Reassigning the task to the same member again resets the seen state.
     assign_task(actor=admin_user, task_id=task.id, user=other_member_user)
     assign_task(actor=admin_user, task_id=task.id, user=member_user)
