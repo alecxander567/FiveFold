@@ -32,25 +32,28 @@ export default function ProfilePanel({
   const [message, setMessage] = useState("");
   useEffect(() => {
     let active = true;
-    Promise.all([workspaceApi.profile(), notificationsApi.listPreferences()])
-      .then(([user, prefs]) => {
+    Promise.allSettled([workspaceApi.profile(), notificationsApi.listPreferences()])
+      .then(([profileResult, preferencesResult]) => {
         if (!active) return;
-        setForm({
-          first_name: user.first_name,
-          last_name: user.last_name,
-          display_name: user.profile?.display_name || "",
-          phone: user.profile?.phone || "",
-          job_title: user.profile?.job_title || "",
-          bio: user.profile?.bio || "",
-          availability_status: user.profile?.availability_status || "available",
-        });
-        setPreferences(prefs);
-      })
-      .catch((err: unknown) => {
-        if (active)
-          setError(
-            err instanceof Error ? err.message : "Could not load settings.",
-          );
+        if (profileResult.status === "fulfilled") {
+          const user = profileResult.value;
+          setForm({
+            first_name: user.first_name,
+            last_name: user.last_name,
+            display_name: user.profile?.display_name || "",
+            phone: user.profile?.phone || "",
+            job_title: user.profile?.job_title || "",
+            bio: user.profile?.bio || "",
+            availability_status: user.profile?.availability_status || "available",
+          });
+        } else {
+          setForm(null);
+        }
+        setPreferences(preferencesResult.status === "fulfilled" ? preferencesResult.value : []);
+        setError([
+          profileResult.status === "rejected" && "Could not load your profile.",
+          preferencesResult.status === "rejected" && "Could not load email preferences.",
+        ].filter(Boolean).join(" "));
       })
       .finally(() => {
         if (active) onReady?.();

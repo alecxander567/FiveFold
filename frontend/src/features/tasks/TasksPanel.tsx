@@ -13,6 +13,7 @@ import type { TeamMember } from '../members/types'
 import { projectsApi } from '../projects/api'
 import type { ProjectSummary } from '../projects/types'
 import { tasksApi } from './api'
+import { statusTransitions, submittableStatuses } from './status'
 import type {
   CompletionStatus,
   TaskDetail,
@@ -74,19 +75,6 @@ function memberLabel(member: TeamMember): string {
   if (name && !name.includes('@')) return name
   return member.profile?.display_name?.trim() || 'Member'
 }
-
-// In Review and Done are set by the completion workflow, not by status buttons.
-const statusTransitions: Record<TaskStatus, TaskStatus[]> = {
-  backlog: ['todo', 'cancelled'],
-  todo: ['in_progress', 'cancelled'],
-  in_progress: ['blocked', 'cancelled'],
-  blocked: ['in_progress', 'cancelled'],
-  in_review: [],
-  done: [],
-  cancelled: [],
-}
-
-const submittableStatuses: TaskStatus[] = ['backlog', 'todo', 'in_progress', 'blocked']
 
 const inputClass =
   'mt-1 w-full rounded-lg border border-border bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-gold'

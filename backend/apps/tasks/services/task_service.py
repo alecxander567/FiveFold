@@ -55,11 +55,13 @@ def _user_is_approved_member(user: User | None) -> bool:
     return profile is not None and profile.approval_status == MemberProfile.ApprovalStatus.APPROVED
 
 
-def _assert_assignable_user(user: User | None) -> None:
+def _assert_assignable_user(user: User | None, project: Project) -> None:
     if user is None:
         return
     if not _user_is_approved_member(user):
         raise DomainError("Task assignee must be an active approved team member.")
+    if not _can_access_project(user, project):
+        raise DomainError("Task assignee must have access to this project.")
 
 
 def _project_allows_task_changes(project: Project) -> None:
@@ -67,16 +69,20 @@ def _project_allows_task_changes(project: Project) -> None:
         raise DomainError("Tasks cannot be changed on an archived or cancelled project.")
 
 
-def can_view_task(actor: User, task: Task) -> bool:
+def _can_access_project(actor: User, project: Project) -> bool:
     if actor.role in TEAM_ADMIN_ROLES:
         return True
-    if task.project.project_lead_id == actor.id:
+    if project.project_lead_id == actor.id:
         return True
     return ProjectMember.objects.filter(
-        project_id=task.project_id,
+        project_id=project.id,
         user=actor,
         left_at__isnull=True,
     ).exists()
+
+
+def can_view_task(actor: User, task: Task) -> bool:
+    return _can_access_project(actor, task.project)
 
 
 def assert_can_view_task(actor: User, task: Task) -> None:
@@ -173,7 +179,7 @@ def create_task(
         raise DomainError("Position must not be negative.")
     _validate_dates(payload.get("start_date"), payload.get("due_date"))
     assignee = payload.get("assignee")
-    _assert_assignable_user(assignee)
+    _assert_assignable_user(assignee, project)
 
     with transaction.atomic():
         task = Task.objects.create(
@@ -243,7 +249,7 @@ def create_task_list(
     shared_due_date = data.get("due_date")
     _validate_dates(start_date, shared_due_date)
     assignee = data.get("assignee")
-    _assert_assignable_user(assignee)
+    _assert_assignable_user(assignee, project)
 
     cleaned_items: list[dict[str, Any]] = []
     for item in items:
@@ -359,8 +365,6 @@ def update_task(
         cleaned.get("start_date", task.start_date),
         cleaned.get("due_date", task.due_date),
     )
-    if "assignee" in cleaned:
-        _assert_assignable_user(cleaned["assignee"])
 
     changed: dict[str, Any] = {}
     for field, value in cleaned.items():
@@ -375,6 +379,7 @@ def update_task(
 
     previous_assignee_id = task.assignee_id
     new_assignee = changed.get("assignee")
+    _assert_assignable_user(new_assignee, task.project)
     with transaction.atomic():
         update_fields = list(changed.keys())
         for field, value in changed.items():

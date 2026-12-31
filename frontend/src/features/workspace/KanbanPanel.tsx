@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Modal from "../../components/ui/Modal";
 import type { CurrentUser } from "../auth/types";
 import { projectsApi } from "../projects/api";
 import type { ProjectSummary } from "../projects/types";
 import { tasksApi } from "../tasks/api";
+import { statusTransitions, submittableStatuses } from "../tasks/status";
 import type { TaskDetail, TaskStatus, TaskSummary } from "../tasks/types";
 import { allPages, fieldClass } from "./api";
 
@@ -30,63 +31,69 @@ export default function KanbanPanel({
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const detailRequest = useRef(0);
   const [selected, setSelected] = useState<TaskDetail | null>(null);
   const [notes, setNotes] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
   const isAdmin = user.role === "admin" || user.role === "co_admin";
   useEffect(() => {
     let active = true;
-    Promise.all([
+    Promise.allSettled([
       allPages((page) => tasksApi.list({ project, page })),
       allPages((page) => projectsApi.list({ page })),
     ])
-      .then(([rows, options]) => {
-        if (active) {
-          setTasks(rows);
-          setProjects(options);
-          setError("");
-        }
-      })
-      .catch((err: unknown) => {
-        if (active)
-          setError(
-            err instanceof Error ? err.message : "Could not load Kanban.",
-          );
+      .then(([taskResult, projectResult]) => {
+        if (!active) return;
+        setTasks(taskResult.status === "fulfilled" ? taskResult.value : []);
+        if (projectResult.status === "fulfilled") setProjects(projectResult.value);
+        setError([
+          taskResult.status === "rejected" && "Could not load tasks.",
+          projectResult.status === "rejected" && "Could not load project filters.",
+        ].filter(Boolean).join(" "));
       })
       .finally(() => {
         if (active) onReady?.();
       });
     return () => {
       active = false;
+      detailRequest.current += 1;
     };
   }, [project, revision, onReady]);
   async function open(task: TaskSummary) {
+    const request = ++detailRequest.current;
     setError("");
     setNotes("");
     setReviewNotes("");
     try {
-      setSelected(await tasksApi.get(task.id));
+      const detail = await tasksApi.get(task.id);
+      if (request === detailRequest.current) setSelected(detail);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open task.");
+      if (request === detailRequest.current) {
+        setError(err instanceof Error ? err.message : "Could not open task.");
+      }
     }
+  }
+  function moveTargets(task: TaskSummary): TaskStatus[] {
+    const isAssignee = task.assignee === user.id;
+    const taskProject = projects.find((row) => row.id === task.project);
+    if (taskProject?.status === "archived" || taskProject?.status === "cancelled") {
+      return [];
+    }
+    const canManage = isAdmin || taskProject?.project_lead === user.id;
+    const targets = canManage || isAssignee
+      ? statusTransitions[task.status].filter((status) => status !== "cancelled" || canManage)
+      : [];
+    if (isAssignee && submittableStatuses.includes(task.status)) targets.push("in_review");
+    if (isAdmin && task.status === "in_review") targets.push("done");
+    return targets;
   }
   async function move(task: TaskSummary, status: TaskStatus) {
     if (busy || task.status === status) return;
-    if (status === "in_review") {
-      if (task.assignee !== user.id) {
-        setError("Only the assignee can submit completion notes.");
-        return;
-      }
-      await open(task);
+    if (!moveTargets(task).includes(status)) {
+      setError("This task cannot move to that column.");
       return;
     }
-    if (status === "done") {
-      if (!isAdmin || task.status !== "in_review") {
-        setError(
-          "Done requires completion notes and Administrator or Co-Administrator approval.",
-        );
-        return;
-      }
+    if (status === "in_review" || status === "done") {
       await open(task);
       return;
     }
@@ -191,53 +198,56 @@ export default function KanbanPanel({
               <div className="space-y-3">
                 {tasks
                   .filter((row) => row.status === column.id)
-                  .map((task) => (
-                    <article
-                      key={task.id}
-                      draggable={!busy}
-                      onDragStart={(event) =>
-                        event.dataTransfer.setData("text/plain", task.id)
-                      }
-                      className="rounded-lg border border-border bg-white p-3 shadow-sm"
-                    >
-                      <button
-                        className="w-full break-words text-left text-sm font-bold underline-offset-4 hover:underline"
-                        onClick={() => void open(task)}
+                  .map((task) => {
+                    const targets = moveTargets(task);
+                    return (
+                      <article
+                        key={task.id}
+                        draggable={!busy && targets.length > 0}
+                        onDragStart={(event) =>
+                          event.dataTransfer.setData("text/plain", task.id)
+                        }
+                        className="rounded-lg border border-border bg-white p-3 shadow-sm"
                       >
-                        {task.title}
-                      </button>
-                      <p className="mt-2 break-words text-xs text-secondary">
-                        {task.project_name}
-                      </p>
-                      <p className="mt-1 text-xs">
-                        {task.assignee_name ||
-                          task.assignee_email ||
-                          "Unassigned"}{" "}
-                        · {task.priority}
-                      </p>
-                      <p className="mt-1 text-xs">
-                        Due {task.due_date || "not set"}
-                      </p>
-                      <label className="mt-2 block text-xs">
-                        Move task
-                        <select
-                          aria-label={`Move ${task.title}`}
-                          className={fieldClass}
-                          disabled={busy}
-                          value={task.status}
-                          onChange={(event) =>
-                            void move(task, event.target.value as TaskStatus)
-                          }
+                        <button
+                          className="w-full break-words text-left text-sm font-bold underline-offset-4 hover:underline"
+                          onClick={() => void open(task)}
                         >
-                          {columns.map((target) => (
-                            <option key={target.id} value={target.id}>
-                              {target.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </article>
-                  ))}
+                          {task.title}
+                        </button>
+                        <p className="mt-2 break-words text-xs text-secondary">
+                          {task.project_name}
+                        </p>
+                        <p className="mt-1 text-xs">
+                          {task.assignee_name ||
+                            task.assignee_email ||
+                            "Unassigned"}{" "}
+                          · {task.priority}
+                        </p>
+                        <p className="mt-1 text-xs">
+                          Due {task.due_date || "not set"}
+                        </p>
+                        <label className="mt-2 block text-xs">
+                          Move task
+                          <select
+                            aria-label={`Move ${task.title}`}
+                            className={fieldClass}
+                            disabled={busy || targets.length === 0}
+                            value={task.status}
+                            onChange={(event) =>
+                              void move(task, event.target.value as TaskStatus)
+                            }
+                          >
+                            {columns.filter((target) => target.id === task.status || targets.includes(target.id)).map((target) => (
+                              <option key={target.id} value={target.id}>
+                                {target.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </article>
+                    );
+                  })}
                 {!tasks.some((row) => row.status === column.id) && (
                   <p className="py-5 text-center text-xs text-secondary">
                     No tasks
@@ -252,7 +262,10 @@ export default function KanbanPanel({
         <Modal
           title={selected.title}
           eyebrow="Kanban task"
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            detailRequest.current += 1;
+            setSelected(null);
+          }}
         >
           <p className="text-sm text-secondary">
             {selected.project_name} · {selected.status.replaceAll("_", " ")} ·
@@ -275,9 +288,7 @@ export default function KanbanPanel({
             ))}
           </ul>
           {selected.assignee === user.id &&
-            ["backlog", "todo", "in_progress", "blocked"].includes(
-              selected.status,
-            ) && (
+            submittableStatuses.includes(selected.status) && (
               <form
                 className="mt-5"
                 onSubmit={(event) => {
