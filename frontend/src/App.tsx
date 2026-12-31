@@ -75,7 +75,8 @@ function AppContent() {
         const current = await authApi.getCurrentUser()
         if (!active) return
         setUser(current)
-        if (workspaceRequested) setDashboardOpen(true)
+        if (workspaceRequested && current) setDashboardOpen(true)
+        if (workspaceRequested && !current) setAuthOpen(true)
       } catch {
         if (!active) return
         setUser(null)

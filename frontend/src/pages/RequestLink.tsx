@@ -340,12 +340,12 @@ function RequestLink({ token }: RequestLinkProps) {
   }
 
   return (
-    <main className="contact-page min-h-screen pb-16 pt-28 lg:pt-32">
-      <div className="container-custom grid items-center gap-10 xl:grid-cols-[1.23fr_1fr] 2xl:gap-14">
-        <div className="grid items-center gap-6 md:grid-cols-[1.37fr_1fr]">
-          <div>
+    <main className="contact-page min-h-screen overflow-x-clip pb-16 pt-28 lg:pt-32">
+      <div className="container-custom grid items-center gap-10 xl:grid-cols-[minmax(0,1.23fr)_minmax(0,1fr)] 2xl:gap-14">
+        <div className="grid min-w-0 items-center gap-6 md:grid-cols-[minmax(0,1.37fr)_minmax(0,1fr)]">
+          <div className="min-w-0">
             <p className="section-label mb-7 text-[#805c3b]">Project request</p>
-            <h1 className="text-[clamp(3rem,4.4vw,4.5rem)] font-bold leading-[1.1] tracking-[-0.055em]">
+            <h1 className="text-[clamp(2.5rem,9vw,4.5rem)] font-bold leading-[1.1] tracking-[-0.055em] break-words xl:text-[clamp(3rem,4.4vw,4.5rem)]">
               Let’s Talk
               <span className="block text-[0.78em] text-[#976a44]">About Your Idea</span>
             </h1>
@@ -366,18 +366,18 @@ function RequestLink({ token }: RequestLinkProps) {
           <img
             src={building}
             alt=""
-            className="h-60 w-full rounded-3xl object-cover object-[65%_42%] md:h-full md:max-h-[630px] md:-translate-y-4"
+            className="h-60 w-full min-w-0 rounded-3xl object-cover object-[65%_42%] md:h-full md:max-h-[630px] md:-translate-y-4"
           />
         </div>
 
         {loading && (
-          <div className="inquiry rounded-3xl bg-[#fcf6ef] p-8 shadow-[0_16px_60px_#42281520]">
+          <div className="inquiry min-w-0 rounded-3xl bg-[#fcf6ef] p-8 shadow-[0_16px_60px_#42281520]">
             <p className="text-sm text-secondary">Loading form…</p>
           </div>
         )}
 
         {!loading && unavailable && (
-          <div className="inquiry rounded-3xl bg-[#fcf6ef] p-8 shadow-[0_16px_60px_#42281520]">
+          <div className="inquiry min-w-0 rounded-3xl bg-[#fcf6ef] p-8 shadow-[0_16px_60px_#42281520]">
             <h2 className="text-2xl font-bold tracking-tight">Link unavailable</h2>
             <p className="mt-3 text-sm leading-relaxed text-secondary">
               {unavailable} Please ask your contact at the team for a new link.
@@ -388,7 +388,7 @@ function RequestLink({ token }: RequestLinkProps) {
         {!loading && form && (
           <form
             onSubmit={handleSubmit}
-            className="inquiry grid min-w-0 gap-x-5 gap-y-6 rounded-3xl bg-[#fcf6ef] p-5 shadow-[0_16px_60px_#42281520] sm:grid-cols-2 sm:p-8 2xl:p-10"
+            className="inquiry grid min-w-0 grid-cols-1 gap-x-5 gap-y-6 rounded-3xl bg-[#fcf6ef] p-5 shadow-[0_16px_60px_#42281520] sm:grid-cols-2 sm:p-8 2xl:p-10"
           >
             <div className="col-span-full mb-2">
               <h2 className="text-3xl font-bold tracking-tight 2xl:text-4xl">{form.title || 'Send Us an Email'}</h2>

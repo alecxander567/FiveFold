@@ -121,10 +121,18 @@ class LogoutView(APIView):
 
 
 class MeView(APIView):
-    permission_classes = [IsAuthenticated]
+    """Return the signed-in user, or 204 when no one is signed in.
 
-    @extend_schema(responses={200: UserSerializer})
+    The frontend calls this on every page load. A normal empty answer avoids a
+    403 in the browser console for signed-out visitors on public pages.
+    """
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: UserSerializer, 204: None})
     def get(self, request: Request) -> Response:
+        if not request.user.is_authenticated:
+            return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(UserSerializer(request.user).data)
 
 

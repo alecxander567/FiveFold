@@ -55,7 +55,7 @@ def test_login_session_logout_and_me(api_client, member_user):
     assert logout_response.status_code == 204
 
     after_logout = api_client.get("/api/v1/auth/me/")
-    assert after_logout.status_code in (401, 403)
+    assert after_logout.status_code == 204
 
 
 def test_login_rejects_bad_credentials(api_client, member_user):
@@ -68,10 +68,11 @@ def test_login_rejects_bad_credentials(api_client, member_user):
     assert response.status_code == 400
 
 
-def test_me_requires_authentication(api_client):
+def test_me_returns_empty_response_when_signed_out(api_client):
     response = api_client.get("/api/v1/auth/me/")
 
-    assert response.status_code in (401, 403)
+    assert response.status_code == 204
+    assert response.content == b""
 
 
 def test_member_can_update_own_profile(api_client, member_user):

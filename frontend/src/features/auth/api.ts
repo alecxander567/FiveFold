@@ -9,7 +9,9 @@ import type {
 } from './types'
 
 export const authApi = {
-  getCurrentUser: () => request<CurrentUser>('/auth/me/'),
+  // The backend answers 204 with no body when no one is signed in.
+  getCurrentUser: async (): Promise<CurrentUser | null> =>
+    (await request<CurrentUser | undefined>('/auth/me/')) ?? null,
 
   login: (email: string, password: string) =>
     request<CurrentUser>('/auth/login/', {

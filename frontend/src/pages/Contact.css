@@ -111,6 +111,7 @@
 .inquiry label {
   display: block;
   min-width: 0;
+  max-width: 100%;
   font-weight: 600;
 }
 
@@ -121,11 +122,17 @@
 
 
 
-.inquiry :is(input, select, textarea) { display: block; }
+.inquiry :is(input, select, textarea) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 
 .inquiry :is(input, select, textarea, .date-trigger) {
   margin-top: 0.35rem;
   width: 100%;
+  min-width: 0;
   min-height: 3rem;
   padding: 0.7rem 0.9rem;
   border: 1px solid #bfb6ad;
